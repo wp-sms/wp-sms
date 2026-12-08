@@ -174,7 +174,29 @@ class NumberParser
             return $length >= 8 && $length <= 15;
         }
 
+        // The custom minimum/maximum describe the local number, so the "+" and the default country code must not count.
+        $length = strlen($this->stripCountryCode($phoneNumber));
+
         return (!$minLength || $length >= $minLength) && (!$maxLength || $length <= $maxLength);
+    }
+
+    /**
+     * Removes the leading "+" and the default country code from a number, so only the local part is left.
+     *
+     * @param string $phoneNumber
+     *
+     * @return string
+     */
+    private function stripCountryCode($phoneNumber)
+    {
+        $phoneNumber         = ltrim($phoneNumber, '+');
+        $selectedCountryCode = ltrim((string)Option::getOption('mobile_county_code'), '+');
+
+        if ($selectedCountryCode !== '' && $selectedCountryCode !== '0' && strpos($phoneNumber, $selectedCountryCode) === 0) {
+            return substr($phoneNumber, strlen($selectedCountryCode));
+        }
+
+        return $phoneNumber;
     }
 
     /**
