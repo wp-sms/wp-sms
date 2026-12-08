@@ -1,4 +1,4 @@
-v7.2.16 - Unreleased
+v7.2.16 - 2026-12-09
 - **Enhancement:** Tested with WordPress 7.2. Fixed PHP deprecation notices on newer PHP versions.
 - **Fix:** The SMS order notification choice at WooCommerce checkout is now saved correctly. An unticked box is no longer saved as ticked, and classic checkout choices now work with High-Performance Order Storage.
 - **Fix:** Unsubscribing no longer shows an error after the number has been removed.
