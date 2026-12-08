@@ -69,6 +69,33 @@ class NumberParserTest extends WP_UnitTestCase
     }
 
     /**
+     * The custom minimum/maximum describe the local number: the "+" and the default country code must not count.
+     */
+    public function testCustomLengthCountsOnlyTheLocalNumber()
+    {
+        Option::updateOption('international_mobile', false);
+        Option::updateOption('mobile_county_code', '+966');
+        Option::updateOption('mobile_terms_minimum', 9);
+        Option::updateOption('mobile_terms_maximum', 9);
+
+        // Incomplete: only 5 digits after the country code.
+        $this->assertFalse((new NumberParser('+96650000'))->isLengthValid('+96650000'));
+        $this->assertFalse((new NumberParser('05000'))->isLengthValid('5000'));
+
+        // Complete, in every way a customer can type it.
+        $this->assertTrue((new NumberParser('+966500000001'))->isLengthValid('+966500000001'));
+        $this->assertTrue((new NumberParser('966500000001'))->isLengthValid('966500000001'));
+        $this->assertTrue((new NumberParser('500000001'))->isLengthValid('500000001'));
+        $this->assertTrue((new NumberParser('0500000001'))->isLengthValid('500000001'));
+
+        $this->assertWPError((new NumberParser('+96650000'))->getValidNumber());
+        $this->assertEquals('+966500000001', (new NumberParser('0500000001'))->getValidNumber());
+
+        Option::updateOption('mobile_terms_minimum', '');
+        Option::updateOption('mobile_terms_maximum', '');
+    }
+
+    /**
      * Test country code validation.
      */
     public function testCountryCodeValidation()
