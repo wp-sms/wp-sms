@@ -2,9 +2,9 @@
 Contributors: veronalabs, mostafa.s1990, kashani
 Tags: sms notifications, otp login, woocommerce sms, 2fa authentication, bulk sms
 Requires at least: 4.1
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 7.2.15
+Stable tag: 7.2.16
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -190,6 +190,15 @@ All premium features + all add-ons in one package.
 14. SMS Stats Dashboard Widget
 
 == Changelog ==
+= v7.2.16 - 2026-12-09 =
+- **Enhancement:** Tested with WordPress 7.2 and newer PHP versions.
+- **Fix:** The WooCommerce checkout SMS opt-in is saved correctly, also with HPOS.
+- **Fix:** No error when unsubscribing a number that was already removed.
+- **New:** TSKIN WhatsApp is now in the free plugin ([#517](https://github.com/wp-sms/wp-sms/issues/517)).
+- **Fix:** Confirming a subscription code works with local numbers.
+- **Fix:** Database upgrade steps now run when updating from 7.2.9 or earlier ([#639](https://github.com/wp-sms/wp-sms/issues/639)).
+- **Fix:** Minimum and Maximum Length Number now count only the local number.
+
 = v7.2.15 - 2026-11-20 =
 - **Security:** Improved permission checks for SMS notifications. Thanks to Wordfence for reporting it.
 - **Enhancement:** Improved offer cards in the notification inbox.

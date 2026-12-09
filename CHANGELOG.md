@@ -1,3 +1,12 @@
+v7.2.16 - 2026-12-09
+- **Enhancement:** Tested with WordPress 7.2 and newer PHP versions.
+- **Fix:** The WooCommerce checkout SMS opt-in is saved correctly, also with HPOS.
+- **Fix:** No error when unsubscribing a number that was already removed.
+- **New:** TSKIN WhatsApp is now in the free plugin ([#517](https://github.com/wp-sms/wp-sms/issues/517)).
+- **Fix:** Confirming a subscription code works with local numbers.
+- **Fix:** Database upgrade steps now run when updating from 7.2.9 or earlier ([#639](https://github.com/wp-sms/wp-sms/issues/639)).
+- **Fix:** Minimum and Maximum Length Number now count only the local number.
+
 v7.2.15 - 2026-11-20
 - **Security:** Improved permission checks for SMS notifications. Thanks to Wordfence for reporting it.
 - **Enhancement:** Improved offer cards in the notification inbox.
