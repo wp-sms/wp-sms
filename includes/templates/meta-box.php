@@ -1,5 +1,11 @@
 <?php if (!defined('ABSPATH')) exit; // Exit if accessed directly ?>
 <?php wp_nonce_field('wpsms_post_notification', 'wpsms_post_notification_nonce'); ?>
+<?php
+// Force Send pre-selects the receiver for a post that has not been published yet.
+// Judge it by the post status, not by the URL: once the editor saves a draft, the
+// meta box is rendered again on post.php?post=ID and the pre-selection used to be lost.
+$wpsmsPreselect = !empty($forceToSend) && (empty($post) || in_array($post->post_status, ['auto-draft', 'draft', 'pending', 'future'], true));
+?>
 <table class="form-table send-sms-post">
 
     <!-- Send Message and Receiver Row -->
@@ -8,15 +14,15 @@
         <td colspan="2">
             <label for="wpsms-send-to"><?php esc_html_e('To', 'wp-sms'); ?></label>
             <select name="wps_send_to" id="wpsms-send-to">
-                <option value="0" <?php if (isset($_GET['post']) and !$forceToSend) : echo 'selected';
+                <option value="0" <?php if (!$wpsmsPreselect) : echo 'selected';
                 endif; ?>><?php esc_html_e('Please select', 'wp-sms'); ?></option>
-                <option value="subscriber" <?php if (empty($_GET['post']) and $forceToSend) {
+                <option value="subscriber" <?php if ($wpsmsPreselect) {
                     selected(wp_sms_get_option('notif_publish_new_post_receiver') == 'subscriber');
                 } ?>><?php esc_html_e('Subscribers', 'wp-sms'); ?></option>
-                <option value="numbers" <?php if (empty($_GET['post']) and $forceToSend) {
+                <option value="numbers" <?php if ($wpsmsPreselect) {
                     selected(wp_sms_get_option('notif_publish_new_post_receiver') == 'numbers');
                 } ?>><?php esc_html_e('Number(s)', 'wp-sms'); ?></option>
-                <option value="users" <?php if (empty($_GET['post']) and $forceToSend) {
+                <option value="users" <?php if ($wpsmsPreselect) {
                     selected(wp_sms_get_option('notif_publish_new_post_receiver') == 'users');
                 } ?>><?php esc_html_e('WordPress Users', 'wp-sms'); ?></option>
             </select>
