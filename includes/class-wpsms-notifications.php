@@ -258,6 +258,7 @@ class Notifications
         $selected_roles   = Option::getOption('notif_publish_new_post_users');
 
         $args = [
+            'post'               => $post,
             'get_group_result'   => $get_group_result,
             'selected_roles'     => $selected_roles,
             'username_active'    => $username_active,
@@ -290,27 +291,40 @@ class Notifications
             return;
         }
 
-        // Validate required request params
-        if (!isset($_REQUEST['wpsms_text_template']) || !isset($_REQUEST['wps_send_to']) || $_REQUEST['wps_send_to'] == '0') {
-            return;
-        }
+        // Users with the send capability choose the receiver and text in the post editor box.
+        // Everyone else (for example an Author) cannot choose: when Force Send is on, the
+        // admin's saved settings are used and nothing is read from the request.
+        $useSavedSettings = !current_user_can('wpsms_sendsms');
 
-        // Only users allowed to send SMS may trigger it, and only from the meta box form.
-        if (!current_user_can('wpsms_sendsms')) {
-            return;
-        }
+        if ($useSavedSettings) {
+            if (!Option::getOption('notif_publish_new_post_force')) {
+                return;
+            }
 
-        $nonce = isset($_REQUEST['wpsms_post_notification_nonce']) ? sanitize_text_field(wp_unslash($_REQUEST['wpsms_post_notification_nonce'])) : '';
-        if (!wp_verify_nonce($nonce, 'wpsms_post_notification')) {
-            return;
-        }
+            $recipients = (string) Option::getOption('notif_publish_new_post_receiver');
+            $message    = (string) Option::getOption('notif_publish_new_post_template');
 
-        $recipients = sanitize_text_field($_REQUEST['wps_send_to']);
-        $message    = sanitize_text_field($_REQUEST['wpsms_text_template']);
+            if (!$recipients || $recipients === '0') {
+                return;
+            }
+        } else {
+            // Validate required request params
+            if (!isset($_REQUEST['wpsms_text_template']) || !isset($_REQUEST['wps_send_to']) || $_REQUEST['wps_send_to'] == '0') {
+                return;
+            }
+
+            $nonce = isset($_REQUEST['wpsms_post_notification_nonce']) ? sanitize_text_field(wp_unslash($_REQUEST['wpsms_post_notification_nonce'])) : '';
+            if (!wp_verify_nonce($nonce, 'wpsms_post_notification')) {
+                return;
+            }
+
+            $recipients = sanitize_text_field($_REQUEST['wps_send_to']);
+            $message    = sanitize_text_field($_REQUEST['wpsms_text_template']);
+        }
 
         // If post is scheduled (future), handle differently
         if ($post->post_status === 'future') {
-            $this->handleFuturePost($postID, $recipients, $message);
+            $this->handleFuturePost($postID, $recipients, $message, $useSavedSettings);
             return;
         }
 
@@ -326,7 +340,7 @@ class Notifications
             return;
         }
 
-        $receiver = $this->getReceivers($recipients);
+        $receiver = $this->getReceivers($recipients, $useSavedSettings);
 
         if (!empty($receiver) && $message) {
             $notification = NotificationFactory::getPost($postID);
@@ -337,26 +351,26 @@ class Notifications
         }
     }
 
-    private function handleFuturePost($postID, $recipients, $message)
+    private function handleFuturePost($postID, $recipients, $message, $useSavedSettings = false)
     {
         update_post_meta($postID, 'wpsms_scheduled_send_to', $recipients);
         update_post_meta($postID, 'wpsms_scheduled_message_template', $message);
 
-        $receiver = $this->getReceivers($recipients);
+        $receiver = $this->getReceivers($recipients, $useSavedSettings);
         update_post_meta($postID, 'wpsms_scheduled_receivers', $receiver);
     }
 
-    private function getReceivers($recipients)
+    private function getReceivers($recipients, $useSavedSettings = false)
     {
         $receiver = [];
 
         switch ($recipients) {
             case 'subscriber':
-                $group    = isset($_REQUEST['wps_subscribe_group']) ? sanitize_text_field($_REQUEST['wps_subscribe_group']) : 'all';
+                $group    = $useSavedSettings ? ((string) Option::getOption('notif_publish_new_post_default_group') ?: 'all') : (isset($_REQUEST['wps_subscribe_group']) ? sanitize_text_field($_REQUEST['wps_subscribe_group']) : 'all');
                 $receiver = $group === 'all' ? Newsletter::getSubscribers(null, true) : Newsletter::getSubscribers([$group], true);
                 break;
             case 'numbers':
-                $raw_numbers = isset($_REQUEST['wps_mobile_numbers']) ? sanitize_text_field($_REQUEST['wps_mobile_numbers']) : '';
+                $raw_numbers = $useSavedSettings ? (string) Option::getOption('notif_publish_new_post_numbers') : (isset($_REQUEST['wps_mobile_numbers']) ? sanitize_text_field($_REQUEST['wps_mobile_numbers']) : '');
                 $receiver    = explode(',', $raw_numbers);
                 break;
             case 'users':
