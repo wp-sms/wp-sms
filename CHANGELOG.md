@@ -1,3 +1,6 @@
+v7.2.17 - Unreleased
+- **Fix:** The Spring Edge gateway works again: it uses the current API over HTTPS, logs accepted messages as sent and shows the balance.
+
 v7.2.16 - 2026-12-09
 - **Enhancement:** Tested with WordPress 7.2 and newer PHP versions.
 - **Fix:** The WooCommerce checkout SMS opt-in is saved correctly, also with HPOS.
