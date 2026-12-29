@@ -28,6 +28,9 @@ class Notifications
      */
     protected $tb_prefix;
 
+    // wp_insert_post runs after the status transition, including for cron and edits.
+    private $skipAutomaticSend = [];
+
     /**
      * WP_SMS_Notifications constructor.
      */
@@ -126,6 +129,14 @@ class Notifications
             add_action('wp_insert_post', [$this, 'notify_subscribers_for_published_post'], 10, 3);
             add_action('future_to_publish', [$this, 'handle_scheduled_post_published'], 10, 1);
             add_action('transition_post_status', function ($new, $old, $post) {
+                if ($new === 'publish' && in_array($old, ['future', 'publish'], true)) {
+                    $this->skipAutomaticSend[$post->ID] = true;
+                } else {
+                    unset($this->skipAutomaticSend[$post->ID]);
+                }
+                if ($old === 'future' && !in_array($new, ['future', 'publish'], true)) {
+                    $this->clearScheduledNotification($post->ID);
+                }
                 if ($new === 'draft') {
                     delete_post_meta($post->ID, '_wpsms_notification_sent');
                 }
@@ -276,6 +287,9 @@ class Notifications
      */
     public function notify_subscribers_for_published_post($postID, $post, $update)
     {
+        $skipAutomaticSend = isset($this->skipAutomaticSend[$postID]);
+        unset($this->skipAutomaticSend[$postID]);
+
         // Only proceed for 'publish' or 'future' status
         if (!in_array($post->post_status, ['publish', 'future'])) {
             return;
@@ -297,7 +311,7 @@ class Notifications
         $useSavedSettings = !current_user_can('wpsms_sendsms');
 
         if ($useSavedSettings) {
-            if (!Option::getOption('notif_publish_new_post_force')) {
+            if ($skipAutomaticSend || !Option::getOption('notif_publish_new_post_force')) {
                 return;
             }
 
@@ -309,12 +323,19 @@ class Notifications
             }
         } else {
             // Validate required request params
-            if (!isset($_REQUEST['wpsms_text_template']) || !isset($_REQUEST['wps_send_to']) || $_REQUEST['wps_send_to'] == '0') {
+            if (!isset($_REQUEST['wpsms_text_template']) || !isset($_REQUEST['wps_send_to'])) {
                 return;
             }
 
             $nonce = isset($_REQUEST['wpsms_post_notification_nonce']) ? sanitize_text_field(wp_unslash($_REQUEST['wpsms_post_notification_nonce'])) : '';
             if (!wp_verify_nonce($nonce, 'wpsms_post_notification')) {
+                return;
+            }
+
+            if ($_REQUEST['wps_send_to'] == '0') {
+                if ($post->post_status === 'future') {
+                    $this->clearScheduledNotification($postID);
+                }
                 return;
             }
 
@@ -388,21 +409,20 @@ class Notifications
         $message    = get_post_meta($post->ID, 'wpsms_scheduled_message_template', true);
         $receiver   = get_post_meta($post->ID, 'wpsms_scheduled_receivers', true);
 
-        // Early return if any required data is missing
-        if (empty($recipients) || empty($message) || empty($receiver)) {
-            return;
-        }
-
-        // Send the SMS notification
-        if (!empty($receiver) && $message) {
+        if ($recipients && $message && $receiver && !get_post_meta($post->ID, '_wpsms_notification_sent', true)) {
             $notification = NotificationFactory::getPost($post->ID);
             $notification->send($message, $receiver);
+            update_post_meta($post->ID, '_wpsms_notification_sent', true);
         }
 
-        // Clean up the metadata after sending the notification
-        delete_post_meta($post->ID, 'wpsms_scheduled_send_to');
-        delete_post_meta($post->ID, 'wpsms_scheduled_message_template');
-        delete_post_meta($post->ID, 'wpsms_scheduled_receivers');
+        $this->clearScheduledNotification($post->ID);
+    }
+
+    private function clearScheduledNotification($postID)
+    {
+        delete_post_meta($postID, 'wpsms_scheduled_send_to');
+        delete_post_meta($postID, 'wpsms_scheduled_message_template');
+        delete_post_meta($postID, 'wpsms_scheduled_receivers');
     }
 
     /**
