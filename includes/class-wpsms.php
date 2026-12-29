@@ -277,6 +277,7 @@ class WP_SMS
         (new ForminatorManager())->init();
         (new ShortcodeManager())->init();
         \WP_SMS\Utils\MenuUtil::init();
+        (new \WP_SMS\Admin\V8Bridge\V8Bridge())->init();
         (new SubscriberManager())->init();
 
         $notificationManager = new NotificationManager();

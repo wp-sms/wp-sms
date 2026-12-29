@@ -1,3 +1,6 @@
+v7.3.0 - Unreleased
+- **New:** When WSMS 8.0 is on WordPress.org, WSMS's own screens say so, check that the site can run it and install it in one click. The automatic update to 8.0 waits 30 days, or until you allow it.
+
 v7.2.17 - 2026-12-29
 - **Fix:** New post SMS is sent again when an Author or Editor publishes and Force Send is on. It uses the receiver and message saved in the settings.
 - **Fix:** New post SMS keeps the selected receiver after WordPress auto-saves the post as a draft.

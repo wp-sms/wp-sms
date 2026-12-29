@@ -1,0 +1,296 @@
+<?php
+
+namespace unit;
+
+use WP_SMS\Admin\V8Bridge\V8Bridge;
+use WP_SMS\Admin\V8Bridge\V8Release;
+use WP_UnitTestCase;
+
+/**
+ * The 7.3 bridge to WSMS 8.0: https://github.com/wp-sms/wp-sms-premium/issues/2315
+ */
+class V8BridgeTest extends WP_UnitTestCase
+{
+    public function setUp(): void
+    {
+        parent::setUp();
+
+        // No test reaches WordPress.org: a request nobody answered fails.
+        add_filter('pre_http_request', function ($pre) {
+            return $pre === false ? new \WP_Error('http_request_failed', 'Offline in tests.') : $pre;
+        }, 99);
+    }
+
+    public function tearDown(): void
+    {
+        delete_site_option(V8Release::OPTION_FIRST_SEEN);
+        delete_site_option(V8Release::OPTION_ALLOW_NOW);
+        delete_transient(V8Release::TRANSIENT_RELEASE);
+        delete_option('wp_sms_licenses');
+        delete_option('wpsms_settings');
+        remove_all_filters('wp_sms_v8_available_version');
+        remove_all_filters('pre_http_request');
+        set_current_screen('front');
+
+        parent::tearDown();
+    }
+
+    private function zip($version)
+    {
+        return 'https://downloads.wordpress.org/plugin/wp-sms.' . $version . '.zip';
+    }
+
+    public function testPicksTheNewestStable8xVersion()
+    {
+        $versions = [
+            '7.2.17'      => $this->zip('7.2.17'),
+            '8.0'         => $this->zip('8.0'),
+            '8.0.1'       => $this->zip('8.0.1'),
+            '8.10.0'      => $this->zip('8.10.0'),
+            '8.9.3'       => $this->zip('8.9.3'),
+            '8.11.0-beta' => $this->zip('8.11.0-beta'),
+            '8.12-rc1'    => $this->zip('8.12-rc1'),
+            '9.0-alpha'   => $this->zip('9.0-alpha'),
+            'trunk'       => 'https://downloads.wordpress.org/plugin/wp-sms.zip',
+        ];
+
+        $this->assertSame(['version' => '8.10.0', 'package' => $this->zip('8.10.0')], V8Release::pickVersion($versions));
+    }
+
+    public function testPicksNothingWhenOnly7xOrPreReleasesAreListed()
+    {
+        $this->assertNull(V8Release::pickVersion([
+            '7.2.16'    => $this->zip('7.2.16'),
+            '7.3.0'     => $this->zip('7.3.0'),
+            '8.0-beta1' => $this->zip('8.0-beta1'),
+            '8.0.0-RC2' => $this->zip('8.0.0-RC2'),
+            'trunk'     => 'https://downloads.wordpress.org/plugin/wp-sms.zip',
+        ]));
+        $this->assertNull(V8Release::pickVersion(null));
+        $this->assertNull(V8Release::pickVersion([]));
+    }
+
+    public function testRefusesAVersionWhoseZipIsNotOnWordPressOrg()
+    {
+        $this->assertNull(V8Release::pickVersion(['8.0.0' => 'https://example.com/plugin/wp-sms.8.0.0.zip']));
+        $this->assertFalse(V8Release::isAllowedPackage('http://downloads.wordpress.org/plugin/wp-sms.8.0.0.zip'));
+        $this->assertFalse(V8Release::isAllowedPackage('https://downloads.wordpress.org.evil.test/plugin/wp-sms.8.0.0.zip'));
+        $this->assertFalse(V8Release::isAllowedPackage('https://downloads.wordpress.org/plugin/akismet.5.0.zip'));
+        $this->assertTrue(V8Release::isAllowedPackage($this->zip('8.0.0')));
+    }
+
+    public function testChecksPhpAndWordPressAgainst8sRequirements()
+    {
+        $this->assertSame(['php' => true, 'wp' => true], V8Release::checkRequirements('8.1.0', '6.9'));
+        $this->assertSame(['php' => true, 'wp' => true], V8Release::checkRequirements('8.3.14', '7.0.1'));
+        $this->assertSame(['php' => false, 'wp' => true], V8Release::checkRequirements('7.4.33', '6.9.1'));
+        $this->assertSame(['php' => true, 'wp' => false], V8Release::checkRequirements('8.2.0', '6.8.3'));
+        $this->assertSame(['php' => true, 'wp' => true], V8Release::checkRequirements('8.1.0', '6.9-RC1'));
+    }
+
+    public function testHoldsAnAutomaticUpdateTo8xFor30DaysFromTheFirstOffer()
+    {
+        $firstSeen = 1767225600; // 2026-01-01 00:00 UTC
+        $day       = DAY_IN_SECONDS;
+
+        $this->assertTrue(V8Release::isHeld('8.0.0', $firstSeen, $firstSeen, false));
+        $this->assertTrue(V8Release::isHeld('8.0.0', $firstSeen, $firstSeen + 29 * $day, false));
+        $this->assertFalse(V8Release::isHeld('8.0.0', $firstSeen, $firstSeen + 30 * $day, false));
+        $this->assertFalse(V8Release::isHeld('8.0.0', $firstSeen, $firstSeen + 45 * $day, false));
+        $this->assertSame($firstSeen + 30 * $day, V8Release::holdEndsAt($firstSeen));
+    }
+
+    public function testNeverHoldsA7xUpdateOrOneTheOwnerAllowed()
+    {
+        $now = 1767225600;
+
+        $this->assertFalse(V8Release::isHeld('7.3.1', $now, $now, false));
+        $this->assertFalse(V8Release::isHeld('8.0.0', $now, $now, true));
+        $this->assertTrue(V8Release::isHeld('8.0.0', null, $now, false), 'First seen now: the hold starts today.');
+    }
+
+    public function testTheAutoUpdateFilterHoldsOnly8xAndRecordsTheFirstOffer()
+    {
+        $plugin = plugin_basename(WP_SMS_MAIN_FILE);
+
+        $this->assertTrue(apply_filters('auto_update_plugin', true, (object)['plugin' => $plugin, 'new_version' => '7.3.1']));
+        $this->assertFalse((bool)get_site_option(V8Release::OPTION_FIRST_SEEN));
+
+        $this->assertFalse(apply_filters('auto_update_plugin', true, (object)['plugin' => $plugin, 'new_version' => '8.0.0']));
+        $this->assertGreaterThan(0, (int)get_site_option(V8Release::OPTION_FIRST_SEEN));
+
+        // The Plugins screen asks with null: its toggle is not forced.
+        $this->assertNull(apply_filters('auto_update_plugin', null, (object)['plugin' => $plugin, 'new_version' => '8.0.0']));
+
+        // Another plugin is never touched.
+        $this->assertTrue(apply_filters('auto_update_plugin', true, (object)['plugin' => 'akismet/akismet.php', 'new_version' => '8.0.0']));
+
+        update_site_option(V8Release::OPTION_FIRST_SEEN, time() - 31 * DAY_IN_SECONDS);
+        $this->assertTrue(apply_filters('auto_update_plugin', true, (object)['plugin' => $plugin, 'new_version' => '8.0.0']));
+
+        update_site_option(V8Release::OPTION_FIRST_SEEN, time());
+        update_site_option(V8Release::OPTION_ALLOW_NOW, time());
+        $this->assertTrue(apply_filters('auto_update_plugin', true, (object)['plugin' => $plugin, 'new_version' => '8.0.0']));
+    }
+
+    public function testAnUpdateCheckOffering8xStartsTheHold()
+    {
+        $plugin = plugin_basename(WP_SMS_MAIN_FILE);
+
+        set_site_transient('update_plugins', (object)['response' => [$plugin => (object)['new_version' => '7.3.1']]]);
+        $this->assertFalse((bool)get_site_option(V8Release::OPTION_FIRST_SEEN));
+
+        set_site_transient('update_plugins', (object)['response' => [$plugin => (object)['new_version' => '8.0.0']]]);
+        $this->assertGreaterThan(0, (int)get_site_option(V8Release::OPTION_FIRST_SEEN));
+
+        delete_site_transient('update_plugins');
+    }
+
+    public function testOnlyWsmsScreensShowTheNotice()
+    {
+        $this->assertTrue(V8Release::isWsmsScreen('toplevel_page_wsms'));
+        $this->assertTrue(V8Release::isWsmsScreen('wsms_page_wsms-outbox'));
+        $this->assertTrue(V8Release::isWsmsScreen('edit-sms-campaign'));
+
+        $this->assertFalse(V8Release::isWsmsScreen('dashboard'));
+        $this->assertFalse(V8Release::isWsmsScreen('plugins'));
+        $this->assertFalse(V8Release::isWsmsScreen('plugins-network'));
+        $this->assertFalse(V8Release::isWsmsScreen('update-core'));
+        $this->assertFalse(V8Release::isWsmsScreen('edit-post'));
+        $this->assertFalse(V8Release::isWsmsScreen(''));
+    }
+
+    public function testDetectsAV7Licence()
+    {
+        $this->assertFalse(V8Release::hasV7Licence());
+
+        update_option('wp_sms_licenses', ['EXPIRED' => ['status' => 'license_expired', 'products' => ['wp-sms-pro']]]);
+        $this->assertFalse(V8Release::hasV7Licence(), 'An expired licence is not a licence.');
+
+        update_option('wp_sms_licenses', ['KEY' => ['status' => 'valid', 'products' => ['wp-sms-pro'], 'valid_until' => '2027-03-14']]);
+        $this->assertTrue(V8Release::hasV7Licence());
+        $this->assertTrue(V8Release::hasPro());
+        $this->assertSame('2027-03-14', V8Release::licenceValidUntil());
+
+        update_option('wp_sms_licenses', ['KEY' => ['status' => 'valid', 'products' => ['wp-sms-two-way']]]);
+        $this->assertTrue(V8Release::hasV7Licence());
+        $this->assertFalse(V8Release::hasPro(), 'Add-ons only.');
+
+        delete_option('wp_sms_licenses');
+        update_option('wpsms_settings', ['license_wp-sms-pro_key' => 'OLDKEY']);
+        $this->assertTrue(V8Release::hasV7Licence(), 'A key saved before 6.x.');
+
+        update_option('wpsms_settings', ['license_wp-sms-pro_key' => '']);
+        $this->assertFalse(V8Release::hasV7Licence());
+    }
+
+    public function testReadsTheVersionsMapFromWordPressOrgAndCachesIt()
+    {
+        $calls = 0;
+        add_filter('pre_http_request', function ($pre, $args, $url) use (&$calls) {
+            if (strpos($url, 'api.wordpress.org/plugins/info/1.0/wp-sms.json') === false) {
+                return $pre;
+            }
+            $calls++;
+
+            return [
+                'headers'  => [],
+                'body'     => wp_json_encode(['version' => '7.3.0', 'versions' => [
+                    '7.3.0' => $this->zip('7.3.0'),
+                    '8.0.0' => $this->zip('8.0.0'),
+                    'trunk' => 'https://downloads.wordpress.org/plugin/wp-sms.zip',
+                ]]),
+                'response' => ['code' => 200, 'message' => 'OK'],
+                'cookies'  => [],
+                'filename' => null,
+            ];
+        }, 10, 3);
+
+        $this->assertSame(['version' => '8.0.0', 'package' => $this->zip('8.0.0')], V8Release::available());
+        V8Release::available();
+        $this->assertSame(1, $calls, 'Cached for 12 hours.');
+    }
+
+    public function testShowsNothingWhenWordPressOrgCannotBeReached()
+    {
+        add_filter('pre_http_request', function () {
+            return new \WP_Error('http_request_failed', 'down');
+        });
+
+        $this->assertNull(V8Release::available());
+    }
+
+    public function testTheTestingFilterOffersAVersion()
+    {
+        add_filter('pre_http_request', function () {
+            return new \WP_Error('http_request_failed', 'down');
+        });
+        add_filter('wp_sms_v8_available_version', function () {
+            return '8.0.0';
+        });
+
+        $this->assertSame(['version' => '8.0.0', 'package' => $this->zip('8.0.0')], V8Release::available());
+    }
+
+    public function testTheNoticeShowsOnlyOnWsmsScreensToThoseWhoCanUpdatePlugins()
+    {
+        add_filter('wp_sms_v8_available_version', function () {
+            return '8.0.0';
+        });
+
+        $admin = self::factory()->user->create(['role' => 'administrator']);
+        if (is_multisite()) {
+            grant_super_admin($admin);
+        }
+        wp_set_current_user($admin);
+
+        set_current_screen('dashboard');
+        $this->assertSame('', $this->render());
+
+        set_current_screen('plugins');
+        $this->assertSame('', $this->render());
+
+        set_current_screen('toplevel_page_wsms');
+        $html = $this->render();
+        $this->assertStringContainsString('WSMS 8.0', $html);
+
+        $canRun = version_compare(PHP_VERSION, V8Release::MIN_PHP, '>=') && version_compare(V8Release::shortVersion(get_bloginfo('version')), V8Release::MIN_WP, '>=');
+        if ($canRun) {
+            $this->assertStringContainsString('Try WSMS 8.0', $html);
+            $this->assertStringContainsString('id="wsms-v8-confirm"', $html);
+        } else {
+            $this->assertStringContainsString('needs a small change first', $html);
+            $this->assertStringNotContainsString('id="wsms-v8-confirm"', $html, 'No Try button on a site that cannot run 8.0.');
+        }
+
+        // Dismissed: away for 30 days, back after.
+        update_user_meta($admin, V8Release::META_DISMISSED, time() - DAY_IN_SECONDS);
+        $this->assertSame('', $this->render());
+        update_user_meta($admin, V8Release::META_DISMISSED, time() - 31 * DAY_IN_SECONDS);
+        $this->assertStringContainsString('WSMS 8.0', $this->render());
+
+        wp_set_current_user(self::factory()->user->create(['role' => 'editor']));
+        $this->assertSame('', $this->render());
+    }
+
+    public function testTheNoticeStaysAwayUntilWordPressOrgLists8x()
+    {
+        add_filter('wp_sms_v8_available_version', '__return_null');
+        $admin = self::factory()->user->create(['role' => 'administrator']);
+        if (is_multisite()) {
+            grant_super_admin($admin);
+        }
+        wp_set_current_user($admin);
+        set_current_screen('toplevel_page_wsms');
+
+        $this->assertSame('', $this->render());
+    }
+
+    private function render()
+    {
+        ob_start();
+        (new V8Bridge())->renderNotice();
+
+        return trim(ob_get_clean());
+    }
+}
