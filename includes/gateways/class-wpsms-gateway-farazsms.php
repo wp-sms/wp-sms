@@ -24,7 +24,7 @@ class farazsms extends Gateway
      *
      * @var string
      */
-    public $tariff = "https://iranpayamak.com/price/";
+    public $tariff = "https://farazsms.com/price/";
 
     /**
      * Whether trial credit is supported.
