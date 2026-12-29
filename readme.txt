@@ -4,7 +4,7 @@ Tags: sms notifications, otp login, woocommerce sms, 2fa authentication, bulk sm
 Requires at least: 4.1
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 7.2.16
+Stable tag: 7.2.17
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -190,6 +190,13 @@ All premium features + all add-ons in one package.
 14. SMS Stats Dashboard Widget
 
 == Changelog ==
+= v7.2.17 - 2026-12-29 =
+- **Fix:** New post SMS is sent again when an Author or Editor publishes and Force Send is on. It uses the receiver and message saved in the settings.
+- **Fix:** New post SMS keeps the selected receiver after WordPress auto-saves the post as a draft.
+- **Fix:** The Spring Edge gateway works again: it uses the current API over HTTPS, logs accepted messages as sent and shows the balance.
+- **Fix:** A scheduled post no longer sends its new post SMS twice when it is published by WordPress.
+- **Enhancement:** The FarazSMS gateway links to the current tariff page.
+
 = v7.2.16 - 2026-12-09 =
 - **Enhancement:** Tested with WordPress 7.2 and newer PHP versions.
 - **Fix:** The WooCommerce checkout SMS opt-in is saved correctly, also with HPOS.
