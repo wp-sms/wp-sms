@@ -20,6 +20,13 @@ class SubscriberManager
      */
     private static $welcomeMessageError = null;
 
+    /**
+     * Numbers already welcomed during this request, so one request sends at most one welcome message per number.
+     *
+     * @var array
+     */
+    private static $welcomedNumbers = [];
+
     public function init()
     {
         add_action('wp_sms_add_subscriber', [$this, 'welcomeMessageCallback'], 10, 4);
@@ -39,6 +46,12 @@ class SubscriberManager
 
         // Send welcome message
         if ($status == '1' && Option::getOption('newsletter_form_welcome')) {
+            if (isset(self::$welcomedNumbers[$mobile])) {
+                return;
+            }
+
+            self::$welcomedNumbers[$mobile] = true;
+
             $message  = Option::getOption('newsletter_form_welcome_text');
             $receiver = array($mobile);
 
@@ -72,5 +85,6 @@ class SubscriberManager
     public static function forgetWelcomeMessageError()
     {
         self::$welcomeMessageError = null;
+        self::$welcomedNumbers     = [];
     }
 }

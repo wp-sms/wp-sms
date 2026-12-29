@@ -196,6 +196,7 @@ All premium features + all add-ons in one package.
 - **Fix:** The Spring Edge gateway works again: it uses the current API over HTTPS, logs accepted messages as sent and shows the balance.
 - **Fix:** A scheduled post no longer sends its new post SMS twice when it is published by WordPress.
 - **Enhancement:** The FarazSMS gateway links to the current tariff page.
+- **Enhancement:** Hardened input handling on the newsletter subscribe form.
 
 = v7.2.16 - 2026-12-09 =
 - **Enhancement:** Tested with WordPress 7.2 and newer PHP versions.

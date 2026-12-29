@@ -4,6 +4,7 @@ namespace WP_SMS\Controller;
 
 use Exception;
 use WP_SMS\Components\NumberParser;
+use WP_SMS\Services\Subscriber\SubscriberManager;
 use WP_SMS\Services\Subscriber\SubscriberUtil;
 
 if (!defined('ABSPATH')) exit;
@@ -25,11 +26,18 @@ class PublicVerifySubscribeAjax extends AjaxControllerAbstract
 
     protected function run()
     {
+        SubscriberManager::forgetWelcomeMessageError();
+
         // Get parameters from request
         $name       = $this->get('name');
         $number     = $this->get('mobile');
         $group_id   = $this->get('group_id', 0);
-        $groupIds   = is_array($group_id) ? $group_id : array($group_id);
+        $groupIds   = SubscriberUtil::normalizeGroupIds($group_id);
+
+        if (is_wp_error($groupIds)) {
+            throw new Exception(esc_html($groupIds->get_error_message()));
+        }
+
         $activation = $this->get('activation');
 
         // The subscribe step stores the number in international format, so look it up the same way
