@@ -1,4 +1,6 @@
 v7.2.17 - Unreleased
+- **Fix:** New post SMS is sent again when an Author or Editor publishes and Force Send is on. It uses the receiver and message saved in the settings.
+- **Fix:** New post SMS keeps the selected receiver after WordPress auto-saves the post as a draft.
 - **Fix:** The Spring Edge gateway works again: it uses the current API over HTTPS, logs accepted messages as sent and shows the balance.
 
 v7.2.16 - 2026-12-09
