@@ -20,6 +20,17 @@ class SubscriberUtil
     /** Wrong codes allowed per pending number in 15 minutes, all clients together. */
     const VERIFY_ROW_ATTEMPT_LIMIT = 30;
 
+    /** Most groups one subscribe or verify request may name. */
+    const MAX_GROUPS_PER_REQUEST = 10;
+
+    /** Subscribe requests allowed per client, per number and for the whole site in each window. */
+    const SUBSCRIBE_CLIENT_LIMIT = 20;
+    const SUBSCRIBE_NUMBER_LIMIT = 3;
+    const SUBSCRIBE_SITE_LIMIT   = 300;
+    const SUBSCRIBE_CLIENT_WINDOW = 15 * MINUTE_IN_SECONDS;
+    const SUBSCRIBE_NUMBER_WINDOW = 15 * MINUTE_IN_SECONDS;
+    const SUBSCRIBE_SITE_WINDOW   = HOUR_IN_SECONDS;
+
     /**
      * Subscribe User
      *
@@ -43,20 +54,23 @@ class SubscriberUtil
             return $validNumber;
         }
         $mobile = $validNumber;
+
+        $groupIds = self::normalizeGroupIds($group);
+
+        if (is_wp_error($groupIds)) {
+            return $groupIds;
+        }
+
+        // Count this request before anything is stored or sent, so repeated requests
+        // cannot turn the form into an SMS sender.
+        $limited = self::consumeSubscribeLimits($mobile);
+
+        if (is_wp_error($limited)) {
+            return $limited;
+        }
+
         // Delete inactive subscribes with this number
         Newsletter::deleteInactiveSubscribersByMobile($mobile);
-
-        $groupIds = wp_unslash($group);
-
-        if (!is_null($groupIds)) {
-            $groupIds = json_decode($groupIds);
-        }
-
-        if (!is_array($groupIds)) {
-            $groupIds = array($groupIds);
-        }
-
-        $groupIds = array_map('intval', $groupIds);
 
         $gateway_name = Option::getOption('gateway_name');
 
@@ -132,6 +146,128 @@ class SubscriberUtil
 
             // Return response
             return esc_html__('Your mobile number has been successfully subscribed.', 'wp-sms');
+        }
+    }
+
+    /**
+     * Turn the group input of a request into a short list of real group IDs.
+     *
+     * Accepts a JSON string, an array or a single value. Unknown groups and requests
+     * that name too many groups are refused, so one request cannot create hundreds of rows.
+     *
+     * @param mixed $group
+     *
+     * @return int[]|\WP_Error
+     */
+    public static function normalizeGroupIds($group)
+    {
+        $groupIds = is_string($group) ? wp_unslash($group) : $group;
+
+        if (is_string($groupIds)) {
+            $decoded  = json_decode($groupIds);
+            $groupIds = json_last_error() === JSON_ERROR_NONE ? $decoded : $groupIds;
+        }
+
+        if (!is_array($groupIds)) {
+            $groupIds = array($groupIds);
+        }
+
+        $clean = array();
+
+        foreach ($groupIds as $groupId) {
+            if (!is_scalar($groupId)) {
+                continue;
+            }
+
+            $clean[] = absint($groupId);
+        }
+
+        $clean = array_values(array_unique($clean));
+
+        $named = array_values(array_filter($clean));
+
+        if (count($named) > self::MAX_GROUPS_PER_REQUEST) {
+            return new \WP_Error('subscribe', esc_html__('Too many groups selected.', 'wp-sms'));
+        }
+
+        if (!empty($named)) {
+            $existing = array_map('intval', wp_list_pluck((array) Newsletter::getGroups($named), 'ID'));
+
+            if (count(array_diff($named, $existing)) > 0) {
+                return new \WP_Error('subscribe', esc_html__('The selected group is not available.', 'wp-sms'));
+            }
+
+            return $named;
+        }
+
+        return array(0);
+    }
+
+    /**
+     * Count one subscribe request against the client, the number and the whole site.
+     *
+     * @param string $mobile Normalized number.
+     *
+     * @return true|\WP_Error
+     */
+    private static function consumeSubscribeLimits($mobile)
+    {
+        $clientIp = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
+
+        $limits = apply_filters('wpsms_subscribe_rate_limits', array(
+            'client' => array(self::SUBSCRIBE_CLIENT_LIMIT, self::SUBSCRIBE_CLIENT_WINDOW),
+            'number' => array(self::SUBSCRIBE_NUMBER_LIMIT, self::SUBSCRIBE_NUMBER_WINDOW),
+            'site'   => array(self::SUBSCRIBE_SITE_LIMIT, self::SUBSCRIBE_SITE_WINDOW),
+        ));
+
+        $keys = array(
+            'client' => 'wpsms_sub_client_' . hash('sha256', $clientIp),
+            'number' => 'wpsms_sub_number_' . hash('sha256', $mobile),
+            'site'   => 'wpsms_sub_site',
+        );
+
+        foreach ($keys as $scope => $key) {
+            if (!isset($limits[$scope]) || (int) $limits[$scope][0] <= 0) {
+                continue;
+            }
+
+            $count = self::incrementCounter($key, (int) $limits[$scope][0], (int) $limits[$scope][1]);
+
+            if (is_wp_error($count)) {
+                return new \WP_Error('subscribe', esc_html__('Too many requests. Please try again later.', 'wp-sms'));
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Atomically add one to a windowed counter, refusing once the limit is reached.
+     *
+     * @return int|\WP_Error The new count, or an error when the limit is reached or the lock is unavailable.
+     */
+    private static function incrementCounter($key, $limit, $window)
+    {
+        $lock = self::acquireLock('wpsms_verify_lock_' . hash('sha256', $key));
+
+        if ($lock === false) {
+            return new \WP_Error('rate_limit', 'locked');
+        }
+
+        try {
+            $count = (int) get_transient($key);
+
+            if ($count >= $limit) {
+                return new \WP_Error('rate_limit', 'limit');
+            }
+
+            if (!set_transient($key, $count + 1, $window)) {
+                return new \WP_Error('rate_limit', 'store');
+            }
+
+            return $count + 1;
+        } finally {
+            self::releaseLock('wpsms_verify_lock_' . hash('sha256', $key), $lock);
         }
     }
 
@@ -285,16 +421,50 @@ class SubscriberUtil
      */
     private static function recordVerificationAttempt($attemptKey, $isValid, $limit = self::VERIFY_CLIENT_ATTEMPT_LIMIT)
     {
+        $lockName  = 'wpsms_verify_lock_' . hash('sha256', $attemptKey);
+        $lockValue = self::acquireLock($lockName);
+
+        if ($lockValue === false) {
+            return new \WP_Error('verify_subscriber', esc_html__('Too many attempts. Please try again later.', 'wp-sms'));
+        }
+
+        try {
+            $attemptCount = (int) get_transient($attemptKey);
+
+            if ($attemptCount >= $limit) {
+                return new \WP_Error('verify_subscriber', esc_html__('Too many attempts. Please try again later.', 'wp-sms'));
+            }
+
+            if ($isValid) {
+                delete_transient($attemptKey);
+
+                return 0;
+            }
+
+            if (!set_transient($attemptKey, $attemptCount + 1, 15 * MINUTE_IN_SECONDS)) {
+                return new \WP_Error('verify_subscriber', esc_html__('Too many attempts. Please try again later.', 'wp-sms'));
+            }
+
+            return $attemptCount + 1;
+        } finally {
+            self::releaseLock($lockName, $lockValue);
+        }
+    }
+
+    /**
+     * Take a short-lived option lock.
+     *
+     * @return string|false The lock value to hand back to releaseLock(), or false when the lock is busy.
+     */
+    private static function acquireLock($lockName)
+    {
         global $wpdb;
 
-        $lockName  = 'wpsms_verify_lock_' . hash('sha256', $attemptKey);
         $lockValue = wp_generate_uuid4() . '|' . time();
-        $acquired  = false;
 
         for ($retry = 0; $retry < 20; $retry++) {
             if (add_option($lockName, $lockValue, '', 'no')) {
-                $acquired = true;
-                break;
+                return $lockValue;
             }
 
             $existingLock = (string) get_option($lockName, '');
@@ -318,32 +488,13 @@ class SubscriberUtil
             usleep(50000);
         }
 
-        if (!$acquired) {
-            return new \WP_Error('verify_subscriber', esc_html__('Too many attempts. Please try again later.', 'wp-sms'));
-        }
+        return false;
+    }
 
-        try {
-            $attemptCount = (int) get_transient($attemptKey);
-
-            if ($attemptCount >= $limit) {
-                return new \WP_Error('verify_subscriber', esc_html__('Too many attempts. Please try again later.', 'wp-sms'));
-            }
-
-            if ($isValid) {
-                delete_transient($attemptKey);
-
-                return 0;
-            }
-
-            if (!set_transient($attemptKey, $attemptCount + 1, 15 * MINUTE_IN_SECONDS)) {
-                return new \WP_Error('verify_subscriber', esc_html__('Too many attempts. Please try again later.', 'wp-sms'));
-            }
-
-            return $attemptCount + 1;
-        } finally {
-            if (get_option($lockName) === $lockValue) {
-                delete_option($lockName);
-            }
+    private static function releaseLock($lockName, $lockValue)
+    {
+        if (get_option($lockName) === $lockValue) {
+            delete_option($lockName);
         }
     }
 }
