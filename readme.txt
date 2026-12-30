@@ -4,7 +4,7 @@ Tags: sms notifications, otp login, woocommerce sms, 2fa authentication, bulk sm
 Requires at least: 4.1
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 7.2.16
+Stable tag: 7.2.17
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -45,7 +45,7 @@ WSMS connects to 260+ SMS gateways worldwide. Popular supported gateways by regi
 - **GCC:** Unifonic, Taqnyat, Msegat, OurSMS, Deewan, JawalBSMS, 4jawaly, Zain
 - **Middle East:** Kavenegar, MeliPayamak, FaraPayamak, Ghasedak, FarazSMS, SMS.ir, ParsGreen, Asanak, AdpDigital, ParsaSMS, SMS Melli, Mediana, Markazpayamak, Sabanovin, IranSMSpanel, Verimor, Bulutfon, NetGSM, VatanSMS, TurboSMS
 - **Europe:** SMSAPI, Brevo, Esendex, CM.com, LINK Mobility, OVH, Orange, Skebby, Primotexto, Comilio, Aruba, SMSC, CPSMS, SureSMS, ASPSMS, TextAnywhere
-- **Asia-Pacific:** Fast2SMS, MSG91, Gupshup, Textlocal, MessageMedia, SMSGatewayHub, GuniSMS, ShreeSMS, DirectSend, NHN Cloud, Eskiz, ReveSMS
+- **Asia-Pacific:** Fast2SMS, Spring Edge, MSG91, Gupshup, Textlocal, MessageMedia, SMSGatewayHub, GuniSMS, ShreeSMS, DirectSend, NHN Cloud, Eskiz, ReveSMS
 - **Africa:** Africa's Talking, Hubtel, eBulkSMS, Jusibe, Uwazii Mobile, Hostpinnacle
 - **Latin America:** SMSMasivos, Sonora Tecnologia, Torpedos
 - **Any other provider:** Use the built-in **Custom Gateway** to connect any SMS API (custom HTTP headers, parameters, and raw JSON body supported).
@@ -190,6 +190,14 @@ All premium features + all add-ons in one package.
 14. SMS Stats Dashboard Widget
 
 == Changelog ==
+= v7.2.17 - 2026-12-30 =
+- **Fix:** New post SMS is sent again when an Author or Editor publishes and Force Send is on. It uses the receiver and message saved in the settings.
+- **Fix:** New post SMS keeps the selected receiver after WordPress auto-saves the post as a draft.
+- **Fix:** The Spring Edge gateway works again: it uses the current API over HTTPS, logs accepted messages as sent and shows the balance.
+- **Fix:** A scheduled post no longer sends its new post SMS twice when it is published by WordPress.
+- **Enhancement:** The FarazSMS gateway links to the current tariff page.
+- **Enhancement:** Hardened input handling on the newsletter subscribe form.
+
 = v7.2.16 - 2026-12-09 =
 - **Enhancement:** Tested with WordPress 7.2 and newer PHP versions.
 - **Fix:** The WooCommerce checkout SMS opt-in is saved correctly, also with HPOS.
