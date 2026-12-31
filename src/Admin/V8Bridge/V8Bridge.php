@@ -17,11 +17,8 @@ class V8Bridge
     const ACTION_DISMISS = 'wp_sms_v8_dismiss';
     const ACTION_ALLOW = 'wp_sms_v8_allow_auto_update';
 
-    /**
-     * Placeholder until the Premium download path is decided:
-     * https://github.com/wp-sms/wp-sms-premium/issues/2290
-     */
-    const PREMIUM_URL = 'https://wsms.io/';
+    /** The customer's account, where WSMS Premium is downloaded and a license renewed. */
+    const PREMIUM_URL = 'https://my.wsms.io/';
 
     /** What is new in v8, and how to tell us what is wrong with it. */
     const WHATS_NEW_URL = 'https://wsms.io/beta';

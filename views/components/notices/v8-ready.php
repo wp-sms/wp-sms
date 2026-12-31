@@ -318,7 +318,7 @@ $wsmsV8Label = $v8['label'];
                     </li>
                 </ul>
                 <label class="wsms-v8-dialog__option">
-                    <input type="checkbox" name="auto_update" value="1" checked>
+                    <input type="checkbox" name="auto_update" value="1">
                     <?php esc_html_e('Update WSMS automatically from now on', 'wp-sms'); ?>
                 </label>
                 <div class="wsms-v8-dialog__buttons">
