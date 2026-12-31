@@ -7,8 +7,8 @@ use WP_SMS\Components\View;
 if (!defined('ABSPATH')) exit;
 
 /**
- * The 7.3 bridge to WSMS 8.0: a "WSMS 8.0 is ready" notice on WSMS's own screens, one
- * line under WSMS on the Plugins screen, a "Try 8.0" button that installs the newest 8.x from WordPress.org, and a 30-day hold on
+ * The 7.3 bridge to WSMS 8.0: a "WSMS v8 is ready" notice on WSMS's own screens, one
+ * line under WSMS on the Plugins screen, a "Try WSMS v8" button that installs the newest 8.x from WordPress.org, and a 30-day hold on
  * the automatic update to 8.x. Spec: https://github.com/wp-sms/wp-sms-premium/issues/2315
  */
 class V8Bridge
@@ -23,8 +23,8 @@ class V8Bridge
      */
     const PREMIUM_URL = 'https://wsms.io/';
 
-    /** Placeholder until the 8.0 release post is published. */
-    const WHATS_NEW_URL = 'https://wsms.io/blog/';
+    /** What is new in v8, and how to tell us what is wrong with it. */
+    const WHATS_NEW_URL = 'https://wsms.io/beta';
 
     /** @var string e.g. wp-sms/wp-sms.php */
     private $pluginFile;
@@ -191,7 +191,7 @@ class V8Bridge
             'v8' => [
                 'error'        => is_string($error) ? $error : '',
                 'release'      => $release,
-                'label'        => $release ? V8Release::shortVersion($release['version']) : '',
+                'label'        => $release ? 'v' . V8Release::majorOf($release['version']) : '',
                 'variant'      => $variant,
                 'early'        => $release && V8Release::isEarlyAccess(),
                 'php'          => $php,
@@ -250,8 +250,8 @@ class V8Bridge
         printf(
             '<tr class="plugin-update-tr active" id="wp-sms-v8-update"><td colspan="%1$d" class="plugin-update colspanchange"><div class="update-message notice inline notice-warning notice-alt"><p>%2$s <a href="%3$s">%4$s</a></p></div></td></tr>',
             (int)$columns,
-            /* translators: %s: version number, such as 8.0 */
-            esc_html(sprintf(__('There is an early access version of WSMS available: %s.', 'wp-sms'), V8Release::shortVersion($release['version']))),
+            /* translators: %s: version, such as v8 */
+            esc_html(sprintf(__('There is an early access version of WSMS available: %s.', 'wp-sms'), 'v' . V8Release::majorOf($release['version']))),
             esc_url(admin_url('admin.php?page=wsms')),
             esc_html__('View details and update', 'wp-sms')
         );
@@ -275,7 +275,7 @@ class V8Bridge
         if (!$checks['php'] || !$checks['wp']) {
             $this->fail(sprintf(
                 /* translators: 1: PHP version, 2: WordPress version */
-                __('This site cannot run WSMS 8.0 yet. It needs PHP %1$s or newer and WordPress %2$s or newer.', 'wp-sms'),
+                __('This site cannot run WSMS v8 yet. It needs PHP %1$s or newer and WordPress %2$s or newer.', 'wp-sms'),
                 V8Release::MIN_PHP,
                 V8Release::MIN_WP
             ));
@@ -283,7 +283,7 @@ class V8Bridge
 
         $release = V8Release::available(true);
         if (!$release) {
-            $this->fail(__('WordPress.org could not be reached, or it does not list WSMS 8 right now. Please try again later.', 'wp-sms'));
+            $this->fail(__('WordPress.org could not be reached, or it does not list WSMS v8 right now. Please try again later.', 'wp-sms'));
         }
 
         $result = $this->install($release);

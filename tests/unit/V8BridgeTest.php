@@ -255,7 +255,7 @@ class V8BridgeTest extends WP_UnitTestCase
         }
 
         $row = $this->render('renderPluginRow');
-        $this->assertStringContainsString('early access version of WSMS available: 8.0', $row);
+        $this->assertStringContainsString('early access version of WSMS available: v8.', $row);
 
         if ($canRun) {
             $this->assertStringNotContainsString('Renew your license', $html);
@@ -272,7 +272,7 @@ class V8BridgeTest extends WP_UnitTestCase
         delete_transient(V8Release::TRANSIENT_RELEASE);
         $html = $this->render();
         $this->assertFalse(V8Release::isEarlyAccess());
-        $this->assertStringContainsString('WSMS 8.0', $html);
+        $this->assertStringContainsString('WSMS v8', $html);
         $this->assertStringNotContainsString('Early access', $html);
         $this->assertStringNotContainsString('still an early version.', $html);
         $this->assertSame('', $this->render('renderPluginRow'), 'WordPress offers the update there itself.');
@@ -323,11 +323,11 @@ class V8BridgeTest extends WP_UnitTestCase
 
         set_current_screen('toplevel_page_wsms');
         $html = $this->render();
-        $this->assertStringContainsString('WSMS 8.0', $html);
+        $this->assertStringContainsString('WSMS v8', $html);
 
         $canRun = version_compare(PHP_VERSION, V8Release::MIN_PHP, '>=') && version_compare(V8Release::shortVersion(get_bloginfo('version')), V8Release::MIN_WP, '>=');
         if ($canRun) {
-            $this->assertStringContainsString('Try WSMS 8.0', $html);
+            $this->assertStringContainsString('Try WSMS v8', $html);
             $this->assertStringContainsString('id="wsms-v8-confirm"', $html);
         } else {
             $this->assertStringContainsString('needs a small change first', $html);
@@ -338,7 +338,7 @@ class V8BridgeTest extends WP_UnitTestCase
         update_user_meta($admin, V8Release::META_DISMISSED, time() - DAY_IN_SECONDS);
         $this->assertSame('', $this->render());
         update_user_meta($admin, V8Release::META_DISMISSED, time() - 31 * DAY_IN_SECONDS);
-        $this->assertStringContainsString('WSMS 8.0', $this->render());
+        $this->assertStringContainsString('WSMS v8', $this->render());
 
         wp_set_current_user(self::factory()->user->create(['role' => 'editor']));
         $this->assertSame('', $this->render());

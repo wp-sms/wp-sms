@@ -2,8 +2,8 @@
 if (!defined('ABSPATH')) exit; // Exit if accessed directly
 
 /**
- * "WSMS 8.0 is ready" on WSMS's own screens. Three faces: ready (with the readiness check),
- * a v7 Pro or add-on customer, and a site that cannot run 8.0 yet. Plus the confirm window.
+ * "WSMS v8 is ready" on WSMS's own screens. Three faces: ready (with the readiness check),
+ * a v7 Pro or add-on customer, and a site that cannot run v8 yet. Plus the confirm window.
  *
  * Its classes avoid `notice`, which the WSMS dashboard hides.
  *
@@ -28,7 +28,6 @@ $wsmsV8Label = $v8['label'];
     .wsms-v8 a:hover, .wsms-v8 a:focus { color: #1e40af; }
     .wsms-v8__card { position: relative; display: flex; gap: 28px; align-items: stretch; background: #eff5ff; border: 1px solid #b6cdf5; border-radius: 8px; padding: 20px 48px 20px 24px; }
     .wsms-v8__card--column { flex-direction: column; gap: 14px; }
-    .wsms-v8__mark { width: 56px; height: 56px; border-radius: 12px; background: #1d4ed8; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 20px; flex-shrink: 0; }
     .wsms-v8__main { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
     .wsms-v8__eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #1d4ed8; }
     .wsms-v8__title { font-size: 18px; font-weight: 600; line-height: 1.4; }
@@ -82,7 +81,6 @@ $wsmsV8Label = $v8['label'];
     }
     @media screen and (max-width: 782px) {
         .wsms-v8 { margin: 16px 10px; }
-        .wsms-v8__mark { display: none; }
     }
     .rtl .wsms-v8 { margin: 20px 0 16px 20px; }
     .rtl .wsms-v8__card { padding: 20px 24px 20px 48px; }
@@ -112,7 +110,7 @@ $wsmsV8Label = $v8['label'];
 <?php if (!empty($v8['error'])) : ?>
     <div class="wsms-v8 wsms-v8--stay" role="alert">
         <div class="wsms-v8__plain wsms-v8__plain--error">
-            <p class="wsms-v8__plain-title"><?php esc_html_e('WSMS 8.0 was not installed', 'wp-sms'); ?></p>
+            <p class="wsms-v8__plain-title"><?php esc_html_e('WSMS v8 was not installed', 'wp-sms'); ?></p>
             <p class="wsms-v8__plain-text"><?php echo esc_html($v8['error']); ?></p>
             <p class="wsms-v8__plain-text"><?php esc_html_e('WSMS 7 is still running. You can try again, or update later.', 'wp-sms'); ?></p>
         </div>
@@ -144,16 +142,16 @@ $wsmsV8Label = $v8['label'];
             <div class="wsms-v8__plain">
                 <p class="wsms-v8__plain-title">
                     <?php
-                    /* translators: %s: version number, such as 8.0 */
+                    /* translators: %s: version, such as v8 */
                     echo esc_html(sprintf(__('WSMS %s is out, but this site needs a small change first', 'wp-sms'), $wsmsV8Label));
                     ?>
                 </p>
                 <p class="wsms-v8__plain-text">
                     <?php
                     if (!$v8['checks']['php']) {
-                        esc_html_e('WSMS keeps working as it is now and still gets fixes. To move to 8.0, ask your host to update one thing:', 'wp-sms');
+                        esc_html_e('WSMS keeps working as it is now and still gets fixes. To move to v8, ask your host to update one thing:', 'wp-sms');
                     } else {
-                        esc_html_e('WSMS keeps working as it is now and still gets fixes. To move to 8.0, update one thing:', 'wp-sms');
+                        esc_html_e('WSMS keeps working as it is now and still gets fixes. To move to v8, update one thing:', 'wp-sms');
                     }
                     ?>
                 </p>
@@ -164,8 +162,8 @@ $wsmsV8Label = $v8['label'];
                         /* translators: %s: PHP version */
                         echo esc_html(sprintf(__('PHP %s is fine.', 'wp-sms'), $v8['php']));
                     } else {
-                        /* translators: 1: PHP version on this site, 2: PHP version WSMS 8.0 needs */
-                        echo esc_html(sprintf(__('PHP %1$s on this site. WSMS 8.0 needs PHP %2$s or newer.', 'wp-sms'), $v8['php'], $v8['minPhp']));
+                        /* translators: 1: PHP version on this site, 2: PHP version WSMS v8 needs */
+                        echo esc_html(sprintf(__('PHP %1$s on this site. WSMS v8 needs PHP %2$s or newer.', 'wp-sms'), $v8['php'], $v8['minPhp']));
                     }
                     ?>
                 </div>
@@ -176,15 +174,15 @@ $wsmsV8Label = $v8['label'];
                         /* translators: %s: WordPress version */
                         echo esc_html(sprintf(__('WordPress %s is fine.', 'wp-sms'), $v8['wp']));
                     } else {
-                        /* translators: 1: WordPress version on this site, 2: WordPress version WSMS 8.0 needs */
-                        echo esc_html(sprintf(__('WordPress %1$s on this site. WSMS 8.0 needs WordPress %2$s or newer.', 'wp-sms'), $v8['wp'], $v8['minWp']));
+                        /* translators: 1: WordPress version on this site, 2: WordPress version WSMS v8 needs */
+                        echo esc_html(sprintf(__('WordPress %1$s on this site. WSMS v8 needs WordPress %2$s or newer.', 'wp-sms'), $v8['wp'], $v8['minWp']));
                     }
                     ?>
                 </div>
                 <div class="wsms-v8__actions">
                     <?php if (!$v8['checks']['php']) : ?>
                         <?php
-                        /* translators: 1: site address, 2: PHP version WSMS 8.0 needs, 3: PHP version on the site */
+                        /* translators: 1: site address, 2: PHP version WSMS v8 needs, 3: PHP version on the site */
                         $wsmsV8HostNote = sprintf(__('Hello, could you update PHP on %1$s to version %2$s or newer? The site runs PHP %3$s now, and the WSMS plugin needs the newer version. Thank you.', 'wp-sms'), $v8['siteUrl'], $v8['minPhp'], $v8['php']);
                         ?>
                         <button type="button" class="button" data-wsms-v8-copy="<?php echo esc_attr($wsmsV8HostNote); ?>"><?php esc_html_e('Copy a note for my host', 'wp-sms'); ?></button>
@@ -221,20 +219,20 @@ $wsmsV8Label = $v8['label'];
                 <p class="wsms-v8__title">
                     <?php
                     echo esc_html($v8['hasPro']
-                        /* translators: %s: version number, such as 8.0 */
+                        /* translators: %s: version, such as v8 */
                         ? sprintf(__('Your Pro features work in WSMS %s too.', 'wp-sms'), $wsmsV8Label)
-                        /* translators: %s: version number, such as 8.0 */
+                        /* translators: %s: version, such as v8 */
                         : sprintf(__('Your add-on features work in WSMS %s too.', 'wp-sms'), $wsmsV8Label));
                     ?>
                 </p>
                 <ol class="wsms-v8__steps">
-                    <li><span class="wsms-v8__step-number" aria-hidden="true">1</span><span><?php esc_html_e('Update WSMS to 8.0.', 'wp-sms'); ?></span></li>
+                    <li><span class="wsms-v8__step-number" aria-hidden="true">1</span><span><?php esc_html_e('Update WSMS to v8.', 'wp-sms'); ?></span></li>
                     <li><span class="wsms-v8__step-number" aria-hidden="true">2</span><span><?php echo $v8['ended'] ? esc_html__('Renew your license, then download WSMS Premium from your account and install it.', 'wp-sms') : esc_html__('Download WSMS Premium from your account and install it.', 'wp-sms'); ?></span></li>
                     <li><span class="wsms-v8__step-number" aria-hidden="true">3</span><span><?php esc_html_e('Done. It finds your license key by itself.', 'wp-sms'); ?></span></li>
                 </ol>
                 <div class="wsms-v8__actions">
                     <a class="wsms-v8__button" href="<?php echo esc_url($v8['premiumUrl']); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Get WSMS Premium', 'wp-sms'); ?></a>
-                    <button type="button" class="wsms-v8__button wsms-v8__button--secondary" data-wsms-v8-open><?php esc_html_e('Update to 8.0', 'wp-sms'); ?></button>
+                    <button type="button" class="wsms-v8__button wsms-v8__button--secondary" data-wsms-v8-open><?php esc_html_e('Update to v8', 'wp-sms'); ?></button>
                     <span class="wsms-v8__note"><?php esc_html_e('These features stop until you install Premium. Nothing is deleted.', 'wp-sms'); ?></span>
                 </div>
                 <?php echo $wsmsV8Hold; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built above from escaped parts ?>
@@ -245,15 +243,14 @@ $wsmsV8Label = $v8['label'];
     <?php else : ?>
         <div class="wsms-v8">
             <div class="wsms-v8__card">
-                <div class="wsms-v8__mark" aria-hidden="true"><?php echo esc_html('v' . \WP_SMS\Admin\V8Bridge\V8Release::majorOf($v8['release']['version'])); ?></div>
                 <div class="wsms-v8__main">
                     <p class="wsms-v8__eyebrow"><?php echo $v8['early'] ? esc_html__('Early access', 'wp-sms') : esc_html__('New version', 'wp-sms'); ?></p>
                     <p class="wsms-v8__title">
                         <?php
                         echo esc_html($v8['early']
-                            /* translators: %s: version number, such as 8.0 */
+                            /* translators: %s: version, such as v8 */
                             ? sprintf(__('WSMS %s is ready to try.', 'wp-sms'), $wsmsV8Label)
-                            /* translators: %s: version number, such as 8.0 */
+                            /* translators: %s: version, such as v8 */
                             : sprintf(__('WSMS %s is here.', 'wp-sms'), $wsmsV8Label));
                         ?>
                     </p>
@@ -265,13 +262,13 @@ $wsmsV8Label = $v8['label'];
                     <div class="wsms-v8__actions">
                         <button type="button" class="wsms-v8__button" data-wsms-v8-open>
                             <?php
-                            /* translators: %s: version number, such as 8.0 */
+                            /* translators: %s: version, such as v8 */
                             echo esc_html(sprintf(__('Try WSMS %s', 'wp-sms'), $wsmsV8Label));
                             ?>
                         </button>
                         <a href="<?php echo esc_url($v8['whatsNewUrl']); ?>" target="_blank" rel="noopener noreferrer">
                             <?php
-                            /* translators: %s: version number, such as 8.0 */
+                            /* translators: %s: version, such as v8 */
                             echo esc_html(sprintf(__('What\'s new in %s', 'wp-sms'), $wsmsV8Label));
                             ?>
                         </a>
@@ -283,14 +280,14 @@ $wsmsV8Label = $v8['label'];
                     <div class="wsms-v8__check">
                         <?php echo wp_kses($wsmsV8Tick, $wsmsV8Svg); ?>
                         <?php
-                        /* translators: 1: PHP version on this site, 2: PHP version WSMS 8.0 needs */
+                        /* translators: 1: PHP version on this site, 2: PHP version WSMS v8 needs */
                         echo esc_html(sprintf(__('PHP %1$s (needs %2$s or newer)', 'wp-sms'), $v8['php'], $v8['minPhp']));
                         ?>
                     </div>
                     <div class="wsms-v8__check">
                         <?php echo wp_kses($wsmsV8Tick, $wsmsV8Svg); ?>
                         <?php
-                        /* translators: 1: WordPress version on this site, 2: WordPress version WSMS 8.0 needs */
+                        /* translators: 1: WordPress version on this site, 2: WordPress version WSMS v8 needs */
                         echo esc_html(sprintf(__('WordPress %1$s (needs %2$s or newer)', 'wp-sms'), $v8['wp'], $v8['minWp']));
                         ?>
                     </div>
@@ -307,7 +304,7 @@ $wsmsV8Label = $v8['label'];
                 <?php wp_nonce_field($v8['action']); ?>
                 <p class="wsms-v8-dialog__title" id="wsms-v8-confirm-title">
                     <?php
-                    /* translators: %s: version number, such as 8.0 */
+                    /* translators: %s: version, such as v8 */
                     echo esc_html(sprintf(__('Update to WSMS %s?', 'wp-sms'), $wsmsV8Label));
                     ?>
                 </p>
@@ -317,7 +314,7 @@ $wsmsV8Label = $v8['label'];
                     <li><?php echo wp_kses($wsmsV8Tick, $wsmsV8Svg); ?><span><?php esc_html_e('Scheduled messages are paused, so you can check them first.', 'wp-sms'); ?></span></li>
                     <li>
                         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6" stroke="#996800" stroke-width="1.6" fill="none"/><path d="M8 5v3.5M8 10.5v.5" stroke="#996800" stroke-width="1.6"/></svg>
-                        <span><?php echo $v8['early'] ? esc_html__('WSMS 8.0 is still an early version. Back up your site before you update.', 'wp-sms') : esc_html__('Back up your site before you update.', 'wp-sms'); ?></span>
+                        <span><?php echo $v8['early'] ? esc_html__('WSMS v8 is still an early version. Back up your site before you update.', 'wp-sms') : esc_html__('Back up your site before you update.', 'wp-sms'); ?></span>
                     </li>
                 </ul>
                 <label class="wsms-v8-dialog__option">
@@ -328,7 +325,7 @@ $wsmsV8Label = $v8['label'];
                     <button type="button" class="wsms-v8__button wsms-v8__button--quiet" data-wsms-v8-close><?php esc_html_e('Not now', 'wp-sms'); ?></button>
                     <button type="submit" class="wsms-v8__button" data-wsms-v8-busy="<?php esc_attr_e('Updating…', 'wp-sms'); ?>">
                         <?php
-                        /* translators: %s: version number, such as 8.0 */
+                        /* translators: %s: version, such as v8 */
                         echo esc_html(sprintf(__('Update to %s', 'wp-sms'), $wsmsV8Label));
                         ?>
                     </button>
