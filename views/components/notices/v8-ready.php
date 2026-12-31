@@ -245,7 +245,7 @@ $wsmsV8Label = $v8['label'];
     <?php else : ?>
         <div class="wsms-v8">
             <div class="wsms-v8__card">
-                <div class="wsms-v8__mark" aria-hidden="true"><?php echo esc_html((string)\WP_SMS\Admin\V8Bridge\V8Release::majorOf($v8['release']['version'])); ?></div>
+                <div class="wsms-v8__mark" aria-hidden="true"><?php echo esc_html('v' . \WP_SMS\Admin\V8Bridge\V8Release::majorOf($v8['release']['version'])); ?></div>
                 <div class="wsms-v8__main">
                     <p class="wsms-v8__eyebrow"><?php echo $v8['early'] ? esc_html__('Early access', 'wp-sms') : esc_html__('New version', 'wp-sms'); ?></p>
                     <p class="wsms-v8__title">
