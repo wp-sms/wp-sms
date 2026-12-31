@@ -194,6 +194,7 @@ class V8Bridge
                 'release'      => $release,
                 'label'        => $release ? V8Release::shortVersion($release['version']) : '',
                 'variant'      => $variant,
+                'early'        => $release && V8Release::isEarlyAccess(),
                 'php'          => $php,
                 'wp'           => $wp,
                 'checks'       => $checks,

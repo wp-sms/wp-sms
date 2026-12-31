@@ -211,6 +211,45 @@ class V8BridgeTest extends WP_UnitTestCase
         $this->assertSame(1, $calls, 'Cached for 12 hours.');
     }
 
+    public function testTheNoticeSaysEarlyAccessUntilWordPressOrgGivesEverybody80()
+    {
+        $admin = self::factory()->user->create(['role' => 'administrator']);
+        if (is_multisite()) {
+            grant_super_admin($admin);
+        }
+        wp_set_current_user($admin);
+        set_current_screen('toplevel_page_wsms');
+        update_option('wp_sms_licenses', ['KEY' => ['status' => 'valid', 'products' => ['wp-sms-pro'], 'valid_until' => '2027-03-14']]);
+
+        $stable = '7.3.0';
+        add_filter('pre_http_request', function () use (&$stable) {
+            return [
+                'headers'  => [],
+                'body'     => wp_json_encode(['version' => $stable, 'versions' => ['7.3.0' => $this->zip('7.3.0'), '8.0.0' => $this->zip('8.0.0')]]),
+                'response' => ['code' => 200, 'message' => 'OK'],
+                'cookies'  => [],
+                'filename' => null,
+            ];
+        });
+
+        $html = $this->render();
+        $this->assertTrue(V8Release::isEarlyAccess());
+        $canRun = strpos($html, 'needs a small change first') === false;
+        if ($canRun) {
+            $this->assertStringContainsString('Early access', $html);
+            $this->assertStringContainsString('This is an early version.', $html);
+        }
+
+        // The day 8.0 is everybody's version, with nothing changed here.
+        $stable = '8.0.0';
+        delete_transient(V8Release::TRANSIENT_RELEASE);
+        $html = $this->render();
+        $this->assertFalse(V8Release::isEarlyAccess());
+        $this->assertStringContainsString('WSMS 8.0', $html);
+        $this->assertStringNotContainsString('Early access', $html);
+        $this->assertStringNotContainsString('This is an early version.', $html);
+    }
+
     public function testShowsNothingWhenWordPressOrgCannotBeReached()
     {
         add_filter('pre_http_request', function () {

@@ -288,6 +288,21 @@ class V8Release
     }
 
     /**
+     * Is 8.x still early access: listed on WordPress.org, while the version it gives everybody
+     * is 7.x? Read from what available() stored, so the notice changes its words by itself on
+     * the day 8.0 becomes everybody's version.
+     *
+     * @return bool
+     */
+    public static function isEarlyAccess()
+    {
+        $release = get_transient(self::TRANSIENT_RELEASE);
+        $stable  = is_array($release) && isset($release['stable']) ? $release['stable'] : '';
+
+        return $stable !== '' && self::majorOf($stable) < 8;
+    }
+
+    /**
      * The newest 8.x WordPress.org lists, read at most every 12 hours and quietly null when
      * WordPress.org cannot be reached.
      *
@@ -308,6 +323,7 @@ class V8Release
             if (!is_wp_error($response) && (int)wp_remote_retrieve_response_code($response) === 200) {
                 $body             = json_decode(wp_remote_retrieve_body($response), true);
                 $release['found'] = self::pickVersion(is_array($body) && isset($body['versions']) ? $body['versions'] : null);
+                $release['stable'] = is_array($body) && isset($body['version']) ? (string)$body['version'] : '';
             }
 
             // An unreachable WordPress.org is asked again in an hour, not twelve.

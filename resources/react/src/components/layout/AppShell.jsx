@@ -3,6 +3,7 @@ import React, { useState, Suspense, memo, useEffect, useCallback } from 'react'
 import Sidebar from './Sidebar'
 import Header from './Header'
 import AdminNotices from './AdminNotices'
+import V8NoticeSlot from './V8NoticeSlot'
 import FloatingSaveBar from './FloatingSaveBar'
 import BrandingFooter from './BrandingFooter'
 import ErrorBoundary from '@/components/ErrorBoundary'
@@ -102,6 +103,7 @@ const AppShell = memo(function AppShell() {
         <div className="wsms-main">
           <div id="main-content" role="region" aria-label={__('WSMS content', 'wp-sms')} className="wsms-content wsms-scrollbar-thin" tabIndex={-1}>
             <div className="wsms-content-inner">
+              <V8NoticeSlot />
               {currentPage !== 'add-ons' && <AdminNotices />}
               {isLoading ? (
                 <LoadingSkeleton />

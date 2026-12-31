@@ -19,7 +19,10 @@ $wsmsV8Label = $v8['label'];
     .wsms-v8, .wsms-v8-dialog { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif; color: #1d2327; box-sizing: border-box; }
     .wsms-v8 *, .wsms-v8-dialog * { box-sizing: border-box; }
     .wsms-v8 { margin: 20px 20px 16px 0; }
-    .toplevel_page_wsms .wsms-v8 { margin: 20px; }
+    /* WSMS's page moves the notice into its content, above its own notices (V8NoticeSlot.jsx). Until then it waits unseen. */
+    .toplevel_page_wsms #wpbody-content > .wsms-v8 { display: none; margin: 20px; }
+    .toplevel_page_wsms #wpbody-content > .wsms-v8--stay { display: block; }
+    .toplevel_page_wsms .wsms-settings-app .wsms-v8 { margin: 0 0 16px; }
     .wsms-v8 p { margin: 0; }
     .wsms-v8 a, .wsms-v8-dialog a { color: #b54a00; }
     .wsms-v8 a:hover, .wsms-v8 a:focus { color: #8a3800; }
@@ -78,20 +81,34 @@ $wsmsV8Label = $v8['label'];
         .wsms-v8__steps { grid-template-columns: minmax(0, 1fr); }
     }
     @media screen and (max-width: 782px) {
-        .wsms-v8, .toplevel_page_wsms .wsms-v8 { margin: 16px 10px; }
+        .wsms-v8 { margin: 16px 10px; }
         .wsms-v8__mark { display: none; }
     }
     .rtl .wsms-v8 { margin: 20px 0 16px 20px; }
-    .rtl.toplevel_page_wsms .wsms-v8 { margin: 20px; }
     .rtl .wsms-v8__card { padding: 20px 24px 20px 48px; }
     .rtl .wsms-v8__site { border-left: 0; border-right: 1px solid #f0e4da; padding-left: 0; padding-right: 24px; }
     .rtl .wsms-v8__dismiss { right: auto; left: 8px; }
     .rtl .wsms-v8__plain { border-left: 1px solid #c3c4c7; border-right: 4px solid #dba617; padding: 14px 14px 14px 48px; }
     .rtl .wsms-v8__plain--error { border-right-color: #d63638; }
+    /* WSMS's own dark look. */
+    [data-theme="dark"] .wsms-v8, [data-theme="dark"] .wsms-v8-dialog { color: #f1ede9; }
+    [data-theme="dark"] .wsms-v8__card, [data-theme="dark"] .wsms-v8__plain, [data-theme="dark"] .wsms-v8-dialog { background: #211e1c; border-color: #4e4742; }
+    [data-theme="dark"] .wsms-v8__plain { border-left-color: #dba617; }
+    [data-theme="dark"] .wsms-v8__plain--error { border-left-color: #d63638; }
+    [data-theme="dark"] .wsms-v8__site { border-color: #4e4742; }
+    [data-theme="dark"] .wsms-v8__text, [data-theme="dark"] .wsms-v8__site-title, [data-theme="dark"] .wsms-v8__hold, [data-theme="dark"] .wsms-v8__note, [data-theme="dark"] .wsms-v8-dialog__option { color: #c4bbb3; }
+    [data-theme="dark"] .wsms-v8__eyebrow, [data-theme="dark"] .wsms-v8 a, [data-theme="dark"] .wsms-v8-dialog a { color: #f59a52; }
+    [data-theme="dark"] .wsms-v8__badge { background: #46301f; color: #f8c79c; }
+    [data-theme="dark"] .wsms-v8__badge--ok { background: #17361f; color: #8fdc9f; }
+    [data-theme="dark"] .wsms-v8__button--secondary, [data-theme="dark"] .wsms-v8__button--quiet { background: transparent; border-color: #6b615a; color: #f1ede9 !important; }
+    [data-theme="dark"] .wsms-v8__button--secondary:hover, [data-theme="dark"] .wsms-v8__button--secondary:focus, [data-theme="dark"] .wsms-v8__button--quiet:hover, [data-theme="dark"] .wsms-v8__button--quiet:focus { background: #322d29; border-color: #8a7f76; }
+    [data-theme="dark"] .wsms-v8__dismiss { color: #a89e96 !important; }
+    [data-theme="dark"] .wsms-v8__dismiss:hover, [data-theme="dark"] .wsms-v8__dismiss:focus { color: #f1ede9 !important; background: #322d29; }
+    [data-theme="dark"] .wsms-v8__copied { color: #8fdc9f; }
 </style>
 
 <?php if (!empty($v8['error'])) : ?>
-    <div class="wsms-v8" role="alert">
+    <div class="wsms-v8 wsms-v8--stay" role="alert">
         <div class="wsms-v8__plain wsms-v8__plain--error">
             <p class="wsms-v8__plain-title"><?php esc_html_e('WSMS 8.0 was not installed', 'wp-sms'); ?></p>
             <p class="wsms-v8__plain-text"><?php echo esc_html($v8['error']); ?></p>
@@ -183,6 +200,9 @@ $wsmsV8Label = $v8['label'];
         <div class="wsms-v8">
             <div class="wsms-v8__card wsms-v8__card--column">
                 <div class="wsms-v8__badges">
+                    <?php if (!empty($v8['early'])) : ?>
+                        <span class="wsms-v8__badge"><?php esc_html_e('Early access', 'wp-sms'); ?></span>
+                    <?php endif; ?>
                     <span class="wsms-v8__badge"><?php echo $v8['hasPro'] ? esc_html__('You have WP SMS Pro', 'wp-sms') : esc_html__('You have WP SMS add-ons', 'wp-sms'); ?></span>
                     <?php if (!empty($v8['validUntil'])) : ?>
                         <span class="wsms-v8__badge wsms-v8__badge--ok">
@@ -222,14 +242,21 @@ $wsmsV8Label = $v8['label'];
             <div class="wsms-v8__card">
                 <div class="wsms-v8__mark" aria-hidden="true"><?php echo esc_html((string)\WP_SMS\Admin\V8Bridge\V8Release::majorOf($v8['release']['version'])); ?></div>
                 <div class="wsms-v8__main">
-                    <p class="wsms-v8__eyebrow"><?php esc_html_e('New version', 'wp-sms'); ?></p>
+                    <p class="wsms-v8__eyebrow"><?php echo $v8['early'] ? esc_html__('Early access', 'wp-sms') : esc_html__('New version', 'wp-sms'); ?></p>
                     <p class="wsms-v8__title">
                         <?php
-                        /* translators: %s: version number, such as 8.0 */
-                        echo esc_html(sprintf(__('WSMS %s is here. Your site is ready for it.', 'wp-sms'), $wsmsV8Label));
+                        echo esc_html($v8['early']
+                            /* translators: %s: version number, such as 8.0 */
+                            ? sprintf(__('Try WSMS %s before everybody else. Your site is ready for it.', 'wp-sms'), $wsmsV8Label)
+                            /* translators: %s: version number, such as 8.0 */
+                            : sprintf(__('WSMS %s is here. Your site is ready for it.', 'wp-sms'), $wsmsV8Label));
                         ?>
                     </p>
-                    <p class="wsms-v8__text"><?php esc_html_e('Your gateway, subscribers, messages and settings move across by themselves. Try it now, or wait for the update to reach you.', 'wp-sms'); ?></p>
+                    <p class="wsms-v8__text"><?php
+                        echo $v8['early']
+                            ? esc_html__('Your gateway, subscribers, messages and settings move across by themselves. Try it now and tell us what you think, or wait for the official release.', 'wp-sms')
+                            : esc_html__('Your gateway, subscribers, messages and settings move across by themselves. Try it now, or wait for the update to reach you.', 'wp-sms');
+                    ?></p>
                     <div class="wsms-v8__actions">
                         <button type="button" class="wsms-v8__button" data-wsms-v8-open>
                             <?php
@@ -285,7 +312,7 @@ $wsmsV8Label = $v8['label'];
                     <li><?php echo wp_kses($wsmsV8Tick, $wsmsV8Svg); ?><span><?php esc_html_e('Scheduled messages arrive paused, so you can check them first.', 'wp-sms'); ?></span></li>
                     <li>
                         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6" stroke="#996800" stroke-width="1.6" fill="none"/><path d="M8 5v3.5M8 10.5v.5" stroke="#996800" stroke-width="1.6"/></svg>
-                        <span><?php esc_html_e('Making a backup first is a good idea.', 'wp-sms'); ?></span>
+                        <span><?php echo $v8['early'] ? esc_html__('This is an early version. Make a backup first.', 'wp-sms') : esc_html__('Making a backup first is a good idea.', 'wp-sms'); ?></span>
                     </li>
                 </ul>
                 <label class="wsms-v8-dialog__option">
@@ -308,6 +335,13 @@ $wsmsV8Label = $v8['label'];
     <script>
         (function () {
             var dialog = document.getElementById('wsms-v8-confirm');
+
+            // WSMS's page did not start, so nothing moved the notice: show it where it is.
+            setTimeout(function () {
+                document.querySelectorAll('#wpbody-content > .wsms-v8').forEach(function (notice) {
+                    notice.classList.add('wsms-v8--stay');
+                });
+            }, 5000);
 
             document.querySelectorAll('[data-wsms-v8-open]').forEach(function (button) {
                 button.addEventListener('click', function () {
