@@ -52,6 +52,7 @@ $wsmsV8Label = $v8['label'];
     .wsms-v8__badges { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .wsms-v8__badge { font-size: 12px; font-weight: 600; background: #dbeafe; color: #1e40af; border-radius: 99px; padding: 3px 10px; }
     .wsms-v8__badge--ok { background: #edfaef; color: #00691c; }
+    .wsms-v8__badge--ended { background: #fcf0d8; color: #7a4b00; }
     .wsms-v8__steps { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
     .wsms-v8__steps li { display: flex; gap: 10px; align-items: center; margin: 0; font-size: 13px; line-height: 1.5; }
     .wsms-v8__step-number { width: 24px; height: 24px; border-radius: 99px; background: #1d4ed8; color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -99,6 +100,7 @@ $wsmsV8Label = $v8['label'];
     [data-theme="dark"] .wsms-v8__text, [data-theme="dark"] .wsms-v8__site-title, [data-theme="dark"] .wsms-v8__hold, [data-theme="dark"] .wsms-v8__note, [data-theme="dark"] .wsms-v8-dialog__option { color: #c4bbb3; }
     [data-theme="dark"] .wsms-v8__eyebrow, [data-theme="dark"] .wsms-v8 a, [data-theme="dark"] .wsms-v8-dialog a { color: #8ab4ff; }
     [data-theme="dark"] .wsms-v8__badge { background: #1f3b69; color: #cfe0ff; }
+    [data-theme="dark"] .wsms-v8__badge--ended { background: #46320f; color: #f5cf87; }
     [data-theme="dark"] .wsms-v8__badge--ok { background: #17361f; color: #8fdc9f; }
     [data-theme="dark"] .wsms-v8__button--secondary, [data-theme="dark"] .wsms-v8__button--quiet { background: transparent; border-color: #6b615a; color: #f1ede9 !important; }
     [data-theme="dark"] .wsms-v8__button--secondary:hover, [data-theme="dark"] .wsms-v8__button--secondary:focus, [data-theme="dark"] .wsms-v8__button--quiet:hover, [data-theme="dark"] .wsms-v8__button--quiet:focus { background: #322d29; border-color: #8a7f76; }
@@ -204,6 +206,9 @@ $wsmsV8Label = $v8['label'];
                         <span class="wsms-v8__badge"><?php esc_html_e('Early access', 'wp-sms'); ?></span>
                     <?php endif; ?>
                     <span class="wsms-v8__badge"><?php echo $v8['hasPro'] ? esc_html__('You have WP SMS Pro', 'wp-sms') : esc_html__('You have WP SMS add-ons', 'wp-sms'); ?></span>
+                    <?php if ($v8['ended']) : ?>
+                        <span class="wsms-v8__badge wsms-v8__badge--ended"><?php esc_html_e('Your license has ended', 'wp-sms'); ?></span>
+                    <?php endif; ?>
                     <?php if (!empty($v8['validUntil'])) : ?>
                         <span class="wsms-v8__badge wsms-v8__badge--ok">
                             <?php
@@ -224,7 +229,7 @@ $wsmsV8Label = $v8['label'];
                 </p>
                 <ol class="wsms-v8__steps">
                     <li><span class="wsms-v8__step-number" aria-hidden="true">1</span><span><?php esc_html_e('Update WSMS to 8.0.', 'wp-sms'); ?></span></li>
-                    <li><span class="wsms-v8__step-number" aria-hidden="true">2</span><span><?php esc_html_e('Download WSMS Premium from your account and install it.', 'wp-sms'); ?></span></li>
+                    <li><span class="wsms-v8__step-number" aria-hidden="true">2</span><span><?php echo $v8['ended'] ? esc_html__('Renew your license, then download WSMS Premium from your account and install it.', 'wp-sms') : esc_html__('Download WSMS Premium from your account and install it.', 'wp-sms'); ?></span></li>
                     <li><span class="wsms-v8__step-number" aria-hidden="true">3</span><span><?php esc_html_e('Done. It finds your license key by itself.', 'wp-sms'); ?></span></li>
                 </ol>
                 <div class="wsms-v8__actions">

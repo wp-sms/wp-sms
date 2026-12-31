@@ -226,6 +226,16 @@ class V8Release
     }
 
     /**
+     * Has the site an ended key and no valid one? 8.0's Premium needs a renewed one.
+     *
+     * @return bool
+     */
+    public static function hasOnlyEndedLicences()
+    {
+        return !self::validLicences() && (bool)LicenseHelper::getLicenses('license_expired');
+    }
+
+    /**
      * Has the site the Pro plugin itself (as opposed to add-ons only)?
      *
      * @return bool

@@ -241,7 +241,14 @@ class V8BridgeTest extends WP_UnitTestCase
         }
 
         $row = $this->render('renderPluginRow');
-        $this->assertStringContainsString('Early access: WSMS 8.0', $row);
+        $this->assertStringContainsString('early access version of WSMS available: 8.0', $row);
+
+        if ($canRun) {
+            $this->assertStringNotContainsString('Renew your license', $html);
+            update_option('wp_sms_licenses', ['KEY' => ['status' => 'license_expired', 'products' => ['wp-sms-pro']]]);
+            update_option('wpsms_settings', ['license_wp-sms-pro_key' => 'KEY']);
+            $this->assertStringContainsString('Renew your license', $this->render(), 'An ended key opens no Premium.');
+        }
         update_user_meta($admin, V8Release::META_DISMISSED, time());
         $this->assertSame('', $this->render('renderPluginRow'), 'Closed on one screen, closed on both.');
         delete_user_meta($admin, V8Release::META_DISMISSED);

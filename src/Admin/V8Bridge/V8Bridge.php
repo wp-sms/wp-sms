@@ -200,6 +200,7 @@ class V8Bridge
                 'minPhp'       => V8Release::MIN_PHP,
                 'minWp'        => V8Release::MIN_WP,
                 'hasPro'       => $variant === 'pro' && V8Release::hasPro(),
+                'ended'        => $variant === 'pro' && V8Release::hasOnlyEndedLicences(),
                 'validUntil'   => $validUntil ? $this->formatDate(strtotime($validUntil)) : '',
                 'heldUntil'    => $heldUntil ? $this->formatDate($heldUntil) : '',
                 'allowUrl'     => wp_nonce_url(add_query_arg(['action' => self::ACTION_ALLOW, 'back' => rawurlencode($back)], admin_url('admin-post.php')), self::ACTION_ALLOW),
@@ -244,14 +245,18 @@ class V8Bridge
 
         $columns = function_exists('get_column_headers') && get_current_screen() ? count(get_column_headers(get_current_screen())) : 4;
 
+        // The markup of WordPress's own update row (wp_plugin_update_row()), so it looks the same.
         printf(
-            '<tr class="plugin-update-tr active"><td colspan="%1$d" class="plugin-update colspanchange"><div class="update-message notice inline notice-info notice-alt"><p>%2$s <a href="%3$s">%4$s</a></p></div></td></tr>',
+            '<tr class="plugin-update-tr active" id="wp-sms-v8-update"><td colspan="%1$d" class="plugin-update colspanchange"><div class="update-message notice inline notice-warning notice-alt"><p>%2$s <a href="%3$s">%4$s</a></p></div></td></tr>',
             (int)$columns,
             /* translators: %s: version number, such as 8.0 */
-            esc_html(sprintf(__('Early access: WSMS %s is ready to try.', 'wp-sms'), V8Release::shortVersion($release['version']))),
+            esc_html(sprintf(__('There is an early access version of WSMS available: %s.', 'wp-sms'), V8Release::shortVersion($release['version']))),
             esc_url(admin_url('admin.php?page=wsms')),
-            esc_html__('Take a look', 'wp-sms')
+            esc_html__('View details and update', 'wp-sms')
         );
+
+        // WordPress marks a plugin's row this way when it draws an update under it: no line between the two.
+        echo "<script>document.getElementById('wp-sms-v8-update').previousElementSibling.classList.add('update');</script>";
     }
 
     /**
