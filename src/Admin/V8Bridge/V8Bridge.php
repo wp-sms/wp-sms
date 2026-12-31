@@ -7,8 +7,8 @@ use WP_SMS\Components\View;
 if (!defined('ABSPATH')) exit;
 
 /**
- * The 7.3 bridge to WSMS 8.0: a "WSMS 8.0 is ready" notice on WSMS's own screens, a
- * "Try 8.0" button that installs the newest 8.x from WordPress.org, and a 30-day hold on
+ * The 7.3 bridge to WSMS 8.0: a "WSMS 8.0 is ready" notice on WSMS's own screens, one
+ * line under WSMS on the Plugins screen, a "Try 8.0" button that installs the newest 8.x from WordPress.org, and a 30-day hold on
  * the automatic update to 8.x. Spec: https://github.com/wp-sms/wp-sms-premium/issues/2315
  */
 class V8Bridge
@@ -45,6 +45,7 @@ class V8Bridge
         }
 
         add_action('admin_notices', [$this, 'renderNotice']);
+        add_action('after_plugin_row_' . $this->pluginFile, [$this, 'renderPluginRow']);
         add_action('admin_post_' . self::ACTION_TRY, [$this, 'handleTry']);
         add_action('admin_post_' . self::ACTION_DISMISS, [$this, 'handleDismiss']);
         add_action('admin_post_' . self::ACTION_ALLOW, [$this, 'handleAllow']);
@@ -165,9 +166,7 @@ class V8Bridge
             delete_transient($errorKey);
         }
 
-        $dismissedAt = (int)get_user_meta($userId, V8Release::META_DISMISSED, true);
-        $dismissed   = $dismissedAt && time() < $dismissedAt + V8Release::DISMISS_DAYS * DAY_IN_SECONDS;
-        $release     = $dismissed ? null : V8Release::available();
+        $release = $this->isDismissed() ? null : V8Release::available();
 
         if (!$error && !$release) {
             return;
@@ -214,6 +213,45 @@ class V8Bridge
                 'siteUrl'      => home_url('/'),
             ],
         ]);
+    }
+
+    /**
+     * Closed by this user less than 30 days ago, on either screen.
+     *
+     * @return bool
+     */
+    private function isDismissed()
+    {
+        $dismissedAt = (int)get_user_meta(get_current_user_id(), V8Release::META_DISMISSED, true);
+
+        return $dismissedAt && time() < $dismissedAt + V8Release::DISMISS_DAYS * DAY_IN_SECONDS;
+    }
+
+    /**
+     * One line under WSMS on the Plugins screen, while 8.0 is early access. From the day it is
+     * everybody's version WordPress says there itself that there is an update.
+     */
+    public function renderPluginRow()
+    {
+        if (!$this->canUpdate() || $this->isDismissed()) {
+            return;
+        }
+
+        $release = V8Release::available();
+        if (!$release || !V8Release::isEarlyAccess()) {
+            return;
+        }
+
+        $columns = function_exists('get_column_headers') && get_current_screen() ? count(get_column_headers(get_current_screen())) : 4;
+
+        printf(
+            '<tr class="plugin-update-tr active"><td colspan="%1$d" class="plugin-update colspanchange"><div class="update-message notice inline notice-info notice-alt"><p>%2$s <a href="%3$s">%4$s</a></p></div></td></tr>',
+            (int)$columns,
+            /* translators: %s: version number, such as 8.0 */
+            esc_html(sprintf(__('Early access: WSMS %s is ready to try.', 'wp-sms'), V8Release::shortVersion($release['version']))),
+            esc_url(admin_url('admin.php?page=wsms')),
+            esc_html__('Take a look', 'wp-sms')
+        );
     }
 
     /**

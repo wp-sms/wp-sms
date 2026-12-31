@@ -237,8 +237,14 @@ class V8BridgeTest extends WP_UnitTestCase
         $canRun = strpos($html, 'needs a small change first') === false;
         if ($canRun) {
             $this->assertStringContainsString('Early access', $html);
-            $this->assertStringContainsString('This is an early version.', $html);
+            $this->assertStringContainsString('still an early version.', $html);
         }
+
+        $row = $this->render('renderPluginRow');
+        $this->assertStringContainsString('Early access: WSMS 8.0', $row);
+        update_user_meta($admin, V8Release::META_DISMISSED, time());
+        $this->assertSame('', $this->render('renderPluginRow'), 'Closed on one screen, closed on both.');
+        delete_user_meta($admin, V8Release::META_DISMISSED);
 
         // The day 8.0 is everybody's version, with nothing changed here.
         $stable = '8.0.0';
@@ -247,7 +253,12 @@ class V8BridgeTest extends WP_UnitTestCase
         $this->assertFalse(V8Release::isEarlyAccess());
         $this->assertStringContainsString('WSMS 8.0', $html);
         $this->assertStringNotContainsString('Early access', $html);
-        $this->assertStringNotContainsString('This is an early version.', $html);
+        $this->assertStringNotContainsString('still an early version.', $html);
+        $this->assertSame('', $this->render('renderPluginRow'), 'WordPress offers the update there itself.');
+        wp_set_current_user(0);
+        $stable = '7.3.0';
+        delete_transient(V8Release::TRANSIENT_RELEASE);
+        $this->assertSame('', $this->render('renderPluginRow'), 'Only for who may update plugins.');
     }
 
     public function testShowsNothingWhenWordPressOrgCannotBeReached()
@@ -325,10 +336,10 @@ class V8BridgeTest extends WP_UnitTestCase
         $this->assertSame('', $this->render());
     }
 
-    private function render()
+    private function render($method = 'renderNotice')
     {
         ob_start();
-        (new V8Bridge())->renderNotice();
+        (new V8Bridge())->$method();
 
         return trim(ob_get_clean());
     }

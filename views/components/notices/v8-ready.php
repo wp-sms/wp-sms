@@ -24,25 +24,25 @@ $wsmsV8Label = $v8['label'];
     .toplevel_page_wsms #wpbody-content > .wsms-v8--stay { display: block; }
     .toplevel_page_wsms .wsms-settings-app .wsms-v8 { margin: 0 0 16px; }
     .wsms-v8 p { margin: 0; }
-    .wsms-v8 a, .wsms-v8-dialog a { color: #b54a00; }
-    .wsms-v8 a:hover, .wsms-v8 a:focus { color: #8a3800; }
-    .wsms-v8__card { position: relative; display: flex; gap: 28px; align-items: stretch; background: #fff; border: 1px solid #e6d3c4; border-radius: 8px; padding: 20px 48px 20px 24px; }
+    .wsms-v8 a, .wsms-v8-dialog a { color: #1d4ed8; }
+    .wsms-v8 a:hover, .wsms-v8 a:focus { color: #1e40af; }
+    .wsms-v8__card { position: relative; display: flex; gap: 28px; align-items: stretch; background: #eff5ff; border: 1px solid #b6cdf5; border-radius: 8px; padding: 20px 48px 20px 24px; }
     .wsms-v8__card--column { flex-direction: column; gap: 14px; }
-    .wsms-v8__mark { width: 56px; height: 56px; border-radius: 12px; background: #b54a00; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 20px; flex-shrink: 0; }
+    .wsms-v8__mark { width: 56px; height: 56px; border-radius: 12px; background: #1d4ed8; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 20px; flex-shrink: 0; }
     .wsms-v8__main { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-    .wsms-v8__eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #b54a00; }
+    .wsms-v8__eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #1d4ed8; }
     .wsms-v8__title { font-size: 18px; font-weight: 600; line-height: 1.4; }
     .wsms-v8__text { font-size: 13px; line-height: 1.6; color: #50575e; max-width: 560px; }
     .wsms-v8__actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding-top: 8px; }
-    .wsms-v8__button { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 18px; border-radius: 6px; font-size: 14px; font-weight: 600; line-height: 1; cursor: pointer; text-decoration: none; background: #b54a00; color: #fff !important; border: 1px solid #b54a00; }
-    .wsms-v8__button:hover, .wsms-v8__button:focus { background: #8a3800; border-color: #8a3800; color: #fff; }
-    .wsms-v8__button:focus { outline: 2px solid #b54a00; outline-offset: 2px; box-shadow: none; }
-    .wsms-v8__button--secondary { background: #fff; color: #b54a00 !important; font-weight: 400; }
-    .wsms-v8__button--secondary:hover, .wsms-v8__button--secondary:focus { background: #fbeee4; border-color: #8a3800; color: #8a3800 !important; }
+    .wsms-v8__button { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 18px; border-radius: 6px; font-size: 14px; font-weight: 600; line-height: 1; cursor: pointer; text-decoration: none; background: #1d4ed8; color: #fff !important; border: 1px solid #1d4ed8; }
+    .wsms-v8__button:hover, .wsms-v8__button:focus { background: #1e40af; border-color: #1e40af; color: #fff; }
+    .wsms-v8__button:focus { outline: 2px solid #1d4ed8; outline-offset: 2px; box-shadow: none; }
+    .wsms-v8__button--secondary { background: #fff; color: #1d4ed8 !important; font-weight: 400; }
+    .wsms-v8__button--secondary:hover, .wsms-v8__button--secondary:focus { background: #dbeafe; border-color: #1e40af; color: #1e40af !important; }
     .wsms-v8__button--quiet { background: #fff; color: #1d2327 !important; border-color: #c3c4c7; font-weight: 400; }
     .wsms-v8__button--quiet:hover, .wsms-v8__button--quiet:focus { background: #f6f7f7; border-color: #8c8f94; color: #1d2327 !important; }
     .wsms-v8__button[disabled] { opacity: .7; cursor: wait; }
-    .wsms-v8__site { width: 300px; flex-shrink: 0; border-left: 1px solid #f0e4da; padding-left: 24px; display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+    .wsms-v8__site { width: 300px; flex-shrink: 0; border-left: 1px solid #c9dbf8; padding-left: 24px; display: flex; flex-direction: column; gap: 10px; justify-content: center; }
     .wsms-v8__site-title { font-size: 12px; font-weight: 600; color: #50575e; }
     .wsms-v8__check { display: flex; gap: 8px; align-items: center; font-size: 13px; line-height: 1.5; }
     .wsms-v8__check svg { flex-shrink: 0; }
@@ -50,11 +50,11 @@ $wsmsV8Label = $v8['label'];
     .wsms-v8__dismiss { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; color: #787c82 !important; border-radius: 4px; text-decoration: none; }
     .wsms-v8__dismiss:hover, .wsms-v8__dismiss:focus { color: #1d2327 !important; background: #f6f7f7; }
     .wsms-v8__badges { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .wsms-v8__badge { font-size: 12px; font-weight: 600; background: #fbeee4; color: #8a3800; border-radius: 99px; padding: 3px 10px; }
+    .wsms-v8__badge { font-size: 12px; font-weight: 600; background: #dbeafe; color: #1e40af; border-radius: 99px; padding: 3px 10px; }
     .wsms-v8__badge--ok { background: #edfaef; color: #00691c; }
-    .wsms-v8__steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
-    .wsms-v8__steps li { display: flex; gap: 10px; margin: 0; font-size: 13px; line-height: 1.5; }
-    .wsms-v8__step-number { width: 24px; height: 24px; border-radius: 99px; background: #b54a00; color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .wsms-v8__steps { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+    .wsms-v8__steps li { display: flex; gap: 10px; align-items: center; margin: 0; font-size: 13px; line-height: 1.5; }
+    .wsms-v8__step-number { width: 24px; height: 24px; border-radius: 99px; background: #1d4ed8; color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .wsms-v8__note { font-size: 13px; color: #50575e; }
     .wsms-v8__plain { position: relative; display: flex; flex-direction: column; gap: 10px; background: #fff; border: 1px solid #c3c4c7; border-left: 4px solid #dba617; box-shadow: 0 1px 1px rgba(0, 0, 0, .04); padding: 14px 48px 14px 14px; }
     .wsms-v8__plain--error { border-left-color: #d63638; }
@@ -72,13 +72,12 @@ $wsmsV8Label = $v8['label'];
     .wsms-v8-dialog__list li { display: flex; gap: 10px; margin: 0; }
     .wsms-v8-dialog__list svg { flex-shrink: 0; margin-top: 3px; }
     .wsms-v8-dialog__option { display: flex; gap: 8px; align-items: center; font-size: 13px; color: #50575e; }
-    .wsms-v8-dialog__option input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; accent-color: #b54a00; width: 16px; height: 16px; margin: 0; border: 0; box-shadow: none; }
+    .wsms-v8-dialog__option input[type=checkbox] { -webkit-appearance: checkbox; appearance: auto; accent-color: #1d4ed8; width: 16px; height: 16px; margin: 0; border: 0; box-shadow: none; }
     .wsms-v8-dialog__option input[type=checkbox]::before { content: none; }
     .wsms-v8-dialog__buttons { display: flex; gap: 10px; justify-content: flex-end; padding-top: 8px; }
     @media screen and (max-width: 960px) {
         .wsms-v8__card { flex-wrap: wrap; }
-        .wsms-v8__site { width: 100%; border-left: 0; border-top: 1px solid #f0e4da; padding: 16px 0 0; }
-        .wsms-v8__steps { grid-template-columns: minmax(0, 1fr); }
+        .wsms-v8__site { width: 100%; border-left: 0; border-top: 1px solid #c9dbf8; padding: 16px 0 0; }
     }
     @media screen and (max-width: 782px) {
         .wsms-v8 { margin: 16px 10px; }
@@ -86,19 +85,20 @@ $wsmsV8Label = $v8['label'];
     }
     .rtl .wsms-v8 { margin: 20px 0 16px 20px; }
     .rtl .wsms-v8__card { padding: 20px 24px 20px 48px; }
-    .rtl .wsms-v8__site { border-left: 0; border-right: 1px solid #f0e4da; padding-left: 0; padding-right: 24px; }
+    .rtl .wsms-v8__site { border-left: 0; border-right: 1px solid #c9dbf8; padding-left: 0; padding-right: 24px; }
     .rtl .wsms-v8__dismiss { right: auto; left: 8px; }
     .rtl .wsms-v8__plain { border-left: 1px solid #c3c4c7; border-right: 4px solid #dba617; padding: 14px 14px 14px 48px; }
     .rtl .wsms-v8__plain--error { border-right-color: #d63638; }
     /* WSMS's own dark look. */
     [data-theme="dark"] .wsms-v8, [data-theme="dark"] .wsms-v8-dialog { color: #f1ede9; }
-    [data-theme="dark"] .wsms-v8__card, [data-theme="dark"] .wsms-v8__plain, [data-theme="dark"] .wsms-v8-dialog { background: #211e1c; border-color: #4e4742; }
+    [data-theme="dark"] .wsms-v8__plain, [data-theme="dark"] .wsms-v8-dialog { background: #211e1c; border-color: #4e4742; }
+    [data-theme="dark"] .wsms-v8__card { background: #16223a; border-color: #2f4a78; }
     [data-theme="dark"] .wsms-v8__plain { border-left-color: #dba617; }
     [data-theme="dark"] .wsms-v8__plain--error { border-left-color: #d63638; }
-    [data-theme="dark"] .wsms-v8__site { border-color: #4e4742; }
+    [data-theme="dark"] .wsms-v8__site { border-color: #2f4a78; }
     [data-theme="dark"] .wsms-v8__text, [data-theme="dark"] .wsms-v8__site-title, [data-theme="dark"] .wsms-v8__hold, [data-theme="dark"] .wsms-v8__note, [data-theme="dark"] .wsms-v8-dialog__option { color: #c4bbb3; }
-    [data-theme="dark"] .wsms-v8__eyebrow, [data-theme="dark"] .wsms-v8 a, [data-theme="dark"] .wsms-v8-dialog a { color: #f59a52; }
-    [data-theme="dark"] .wsms-v8__badge { background: #46301f; color: #f8c79c; }
+    [data-theme="dark"] .wsms-v8__eyebrow, [data-theme="dark"] .wsms-v8 a, [data-theme="dark"] .wsms-v8-dialog a { color: #8ab4ff; }
+    [data-theme="dark"] .wsms-v8__badge { background: #1f3b69; color: #cfe0ff; }
     [data-theme="dark"] .wsms-v8__badge--ok { background: #17361f; color: #8fdc9f; }
     [data-theme="dark"] .wsms-v8__button--secondary, [data-theme="dark"] .wsms-v8__button--quiet { background: transparent; border-color: #6b615a; color: #f1ede9 !important; }
     [data-theme="dark"] .wsms-v8__button--secondary:hover, [data-theme="dark"] .wsms-v8__button--secondary:focus, [data-theme="dark"] .wsms-v8__button--quiet:hover, [data-theme="dark"] .wsms-v8__button--quiet:focus { background: #322d29; border-color: #8a7f76; }
@@ -217,20 +217,20 @@ $wsmsV8Label = $v8['label'];
                     <?php
                     echo esc_html($v8['hasPro']
                         /* translators: %s: version number, such as 8.0 */
-                        ? sprintf(__('WSMS %s is ready, and your Pro features come with you.', 'wp-sms'), $wsmsV8Label)
+                        ? sprintf(__('Your Pro features work in WSMS %s too.', 'wp-sms'), $wsmsV8Label)
                         /* translators: %s: version number, such as 8.0 */
-                        : sprintf(__('WSMS %s is ready, and your add-on features come with you.', 'wp-sms'), $wsmsV8Label));
+                        : sprintf(__('Your add-on features work in WSMS %s too.', 'wp-sms'), $wsmsV8Label));
                     ?>
                 </p>
                 <ol class="wsms-v8__steps">
-                    <li><span class="wsms-v8__step-number" aria-hidden="true">1</span><span><?php esc_html_e('Update to WSMS 8.0, the free plugin, from WordPress.org.', 'wp-sms'); ?></span></li>
-                    <li><span class="wsms-v8__step-number" aria-hidden="true">2</span><span><?php esc_html_e('Download WSMS Premium from your account. Your key stays the same.', 'wp-sms'); ?></span></li>
-                    <li><span class="wsms-v8__step-number" aria-hidden="true">3</span><span><?php esc_html_e('Premium picks up your key and turns your features back on.', 'wp-sms'); ?></span></li>
+                    <li><span class="wsms-v8__step-number" aria-hidden="true">1</span><span><?php esc_html_e('Update WSMS to 8.0.', 'wp-sms'); ?></span></li>
+                    <li><span class="wsms-v8__step-number" aria-hidden="true">2</span><span><?php esc_html_e('Download WSMS Premium from your account and install it.', 'wp-sms'); ?></span></li>
+                    <li><span class="wsms-v8__step-number" aria-hidden="true">3</span><span><?php esc_html_e('Done. It finds your license key by itself.', 'wp-sms'); ?></span></li>
                 </ol>
                 <div class="wsms-v8__actions">
                     <a class="wsms-v8__button" href="<?php echo esc_url($v8['premiumUrl']); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Get WSMS Premium', 'wp-sms'); ?></a>
-                    <button type="button" class="wsms-v8__button wsms-v8__button--secondary" data-wsms-v8-open><?php esc_html_e('Try 8.0 free first', 'wp-sms'); ?></button>
-                    <span class="wsms-v8__note"><?php esc_html_e('Until you add Premium, those features pause. Nothing is deleted.', 'wp-sms'); ?></span>
+                    <button type="button" class="wsms-v8__button wsms-v8__button--secondary" data-wsms-v8-open><?php esc_html_e('Update to 8.0', 'wp-sms'); ?></button>
+                    <span class="wsms-v8__note"><?php esc_html_e('These features stop until you install Premium. Nothing is deleted.', 'wp-sms'); ?></span>
                 </div>
                 <?php echo $wsmsV8Hold; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built above from escaped parts ?>
                 <?php echo $wsmsV8Dismiss; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built above from escaped parts ?>
@@ -247,15 +247,15 @@ $wsmsV8Label = $v8['label'];
                         <?php
                         echo esc_html($v8['early']
                             /* translators: %s: version number, such as 8.0 */
-                            ? sprintf(__('Try WSMS %s before everybody else. Your site is ready for it.', 'wp-sms'), $wsmsV8Label)
+                            ? sprintf(__('WSMS %s is ready to try.', 'wp-sms'), $wsmsV8Label)
                             /* translators: %s: version number, such as 8.0 */
-                            : sprintf(__('WSMS %s is here. Your site is ready for it.', 'wp-sms'), $wsmsV8Label));
+                            : sprintf(__('WSMS %s is here.', 'wp-sms'), $wsmsV8Label));
                         ?>
                     </p>
                     <p class="wsms-v8__text"><?php
                         echo $v8['early']
-                            ? esc_html__('Your gateway, subscribers, messages and settings move across by themselves. Try it now and tell us what you think, or wait for the official release.', 'wp-sms')
-                            : esc_html__('Your gateway, subscribers, messages and settings move across by themselves. Try it now, or wait for the update to reach you.', 'wp-sms');
+                            ? esc_html__('Your settings, subscribers and messages come with you. Try it now, or wait for the official release.', 'wp-sms')
+                            : esc_html__('Your settings, subscribers and messages come with you.', 'wp-sms');
                     ?></p>
                     <div class="wsms-v8__actions">
                         <button type="button" class="wsms-v8__button" data-wsms-v8-open>
@@ -307,17 +307,17 @@ $wsmsV8Label = $v8['label'];
                     ?>
                 </p>
                 <ul class="wsms-v8-dialog__list">
-                    <li><?php echo wp_kses($wsmsV8Tick, $wsmsV8Svg); ?><span><?php esc_html_e('Downloads from WordPress.org and installs in about a minute.', 'wp-sms'); ?></span></li>
-                    <li><?php echo wp_kses($wsmsV8Tick, $wsmsV8Svg); ?><span><?php esc_html_e('Your gateway, subscribers, messages and settings move across.', 'wp-sms'); ?></span></li>
-                    <li><?php echo wp_kses($wsmsV8Tick, $wsmsV8Svg); ?><span><?php esc_html_e('Scheduled messages arrive paused, so you can check them first.', 'wp-sms'); ?></span></li>
+                    <li><?php echo wp_kses($wsmsV8Tick, $wsmsV8Svg); ?><span><?php esc_html_e('It takes about a minute.', 'wp-sms'); ?></span></li>
+                    <li><?php echo wp_kses($wsmsV8Tick, $wsmsV8Svg); ?><span><?php esc_html_e('Your settings, subscribers and messages come with you.', 'wp-sms'); ?></span></li>
+                    <li><?php echo wp_kses($wsmsV8Tick, $wsmsV8Svg); ?><span><?php esc_html_e('Scheduled messages are paused, so you can check them first.', 'wp-sms'); ?></span></li>
                     <li>
                         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6" stroke="#996800" stroke-width="1.6" fill="none"/><path d="M8 5v3.5M8 10.5v.5" stroke="#996800" stroke-width="1.6"/></svg>
-                        <span><?php echo $v8['early'] ? esc_html__('This is an early version. Make a backup first.', 'wp-sms') : esc_html__('Making a backup first is a good idea.', 'wp-sms'); ?></span>
+                        <span><?php echo $v8['early'] ? esc_html__('WSMS 8.0 is still an early version. Back up your site before you update.', 'wp-sms') : esc_html__('Back up your site before you update.', 'wp-sms'); ?></span>
                     </li>
                 </ul>
                 <label class="wsms-v8-dialog__option">
                     <input type="checkbox" name="auto_update" value="1" checked>
-                    <?php esc_html_e('Also turn on automatic updates for 8.x', 'wp-sms'); ?>
+                    <?php esc_html_e('Update WSMS automatically from now on', 'wp-sms'); ?>
                 </label>
                 <div class="wsms-v8-dialog__buttons">
                     <button type="button" class="wsms-v8__button wsms-v8__button--quiet" data-wsms-v8-close><?php esc_html_e('Not now', 'wp-sms'); ?></button>
