@@ -3,6 +3,7 @@
 namespace WP_SMS\Admin\V8Bridge;
 
 use WP_SMS\Admin\LicenseManagement\LicenseHelper;
+use WP_SMS\Admin\LicenseManagement\Plugin\PluginHelper;
 
 if (!defined('ABSPATH')) exit;
 
@@ -208,8 +209,11 @@ class V8Release
             require_once ABSPATH . 'wp-admin/includes/plugin.php';
         }
 
-        if (is_plugin_active('wp-sms-pro/wp-sms-pro.php')) {
-            return true;
+        // Any paid add-on that is on: its features stop on 8.0 until Premium is there, whatever its key says.
+        foreach (array_keys(PluginHelper::$plugins) as $slug) {
+            if (is_plugin_active("$slug/$slug.php")) {
+                return true;
+            }
         }
 
         // Keys saved before 6.x moved them to wp_sms_licenses.
@@ -260,7 +264,8 @@ class V8Release
     }
 
     /**
-     * The latest end date among the valid licences, as stored (e.g. 2027-03-14), or null.
+     * The latest end date among the valid licences, as stored (e.g. 2027-03-14), or null
+     * when none has one still ahead: a renewal being collected keeps a key working past its date.
      *
      * @return string|null
      */
@@ -278,7 +283,19 @@ class V8Release
             }
         }
 
-        return $latest;
+        return $latest !== null && strtotime($latest) > time() ? $latest : null;
+    }
+
+    /**
+     * Has the site a lifetime licence? The licence server writes its end date as 2099-01-01.
+     *
+     * @return bool
+     */
+    public static function hasLifetimeLicence()
+    {
+        $until = self::licenceValidUntil();
+
+        return $until !== null && strpos($until, '2099-') === 0;
     }
 
     /**

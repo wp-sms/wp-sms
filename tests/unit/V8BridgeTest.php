@@ -167,10 +167,10 @@ class V8BridgeTest extends WP_UnitTestCase
         update_option('wp_sms_licenses', ['EXPIRED' => ['status' => 'license_expired', 'products' => ['wp-sms-pro']]]);
         $this->assertFalse(V8Release::hasV7Licence(), 'An expired licence is not a licence.');
 
-        update_option('wp_sms_licenses', ['KEY' => ['status' => 'valid', 'products' => ['wp-sms-pro'], 'valid_until' => '2027-03-14']]);
+        update_option('wp_sms_licenses', ['KEY' => ['status' => 'valid', 'products' => ['wp-sms-pro'], 'valid_until' => gmdate('Y-m-d', time() + YEAR_IN_SECONDS)]]);
         $this->assertTrue(V8Release::hasV7Licence());
         $this->assertTrue(V8Release::hasPro());
-        $this->assertSame('2027-03-14', V8Release::licenceValidUntil());
+        $this->assertSame(gmdate('Y-m-d', time() + YEAR_IN_SECONDS), V8Release::licenceValidUntil());
 
         update_option('wp_sms_licenses', ['KEY' => ['status' => 'valid', 'products' => ['wp-sms-two-way']]]);
         $this->assertTrue(V8Release::hasV7Licence());
@@ -182,6 +182,20 @@ class V8BridgeTest extends WP_UnitTestCase
 
         update_option('wpsms_settings', ['license_wp-sms-pro_key' => '']);
         $this->assertFalse(V8Release::hasV7Licence());
+
+        update_option('active_plugins', ['wp-sms-booking-integrations/wp-sms-booking-integrations.php']);
+        $this->assertTrue(V8Release::hasV7Licence(), 'An add-on that is on stops working on 8.0, whatever its key says.');
+        update_option('active_plugins', []);
+    }
+
+    public function testTheDateBesideALicence()
+    {
+        update_option('wp_sms_licenses', ['KEY' => ['status' => 'valid', 'products' => ['wp-sms-pro'], 'valid_until' => '2099-01-01']]);
+        $this->assertTrue(V8Release::hasLifetimeLicence());
+
+        update_option('wp_sms_licenses', ['KEY' => ['status' => 'valid', 'products' => ['wp-sms-pro'], 'valid_until' => gmdate('Y-m-d', time() - 2 * DAY_IN_SECONDS)]]);
+        $this->assertNull(V8Release::licenceValidUntil(), 'A renewal being collected keeps the key working past its date.');
+        $this->assertFalse(V8Release::hasLifetimeLicence());
     }
 
     public function testReadsTheVersionsMapFromWordPressOrgAndCachesIt()
@@ -219,7 +233,7 @@ class V8BridgeTest extends WP_UnitTestCase
         }
         wp_set_current_user($admin);
         set_current_screen('toplevel_page_wsms');
-        update_option('wp_sms_licenses', ['KEY' => ['status' => 'valid', 'products' => ['wp-sms-pro'], 'valid_until' => '2027-03-14']]);
+        update_option('wp_sms_licenses', ['KEY' => ['status' => 'valid', 'products' => ['wp-sms-pro'], 'valid_until' => gmdate('Y-m-d', time() + YEAR_IN_SECONDS)]]);
 
         $stable = '7.3.0';
         add_filter('pre_http_request', function () use (&$stable) {

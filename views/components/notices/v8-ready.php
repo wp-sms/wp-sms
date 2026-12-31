@@ -213,7 +213,7 @@ $wsmsV8Label = $v8['label'];
                         <span class="wsms-v8__badge wsms-v8__badge--ok">
                             <?php
                             /* translators: %s: a date, such as March 14, 2027 */
-                            echo esc_html(sprintf(__('License valid until %s', 'wp-sms'), $v8['validUntil']));
+                            echo esc_html($v8['lifetime'] ? __('Lifetime license', 'wp-sms') : sprintf(__('License valid until %s', 'wp-sms'), $v8['validUntil']));
                             ?>
                         </span>
                     <?php endif; ?>

@@ -201,6 +201,7 @@ class V8Bridge
                 'minWp'        => V8Release::MIN_WP,
                 'hasPro'       => $variant === 'pro' && V8Release::hasPro(),
                 'ended'        => $variant === 'pro' && V8Release::hasOnlyEndedLicences(),
+                'lifetime'     => V8Release::hasLifetimeLicence(),
                 'validUntil'   => $validUntil ? $this->formatDate(strtotime($validUntil)) : '',
                 'heldUntil'    => $heldUntil ? $this->formatDate($heldUntil) : '',
                 'allowUrl'     => wp_nonce_url(add_query_arg(['action' => self::ACTION_ALLOW, 'back' => rawurlencode($back)], admin_url('admin-post.php')), self::ACTION_ALLOW),
