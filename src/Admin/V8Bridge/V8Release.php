@@ -346,15 +346,19 @@ class V8Release
         if ($release === false) {
             $release  = ['found' => null];
             $response = wp_remote_get(self::API_URL, ['timeout' => 5]);
+            $answered = !is_wp_error($response) && (int)wp_remote_retrieve_response_code($response) === 200;
 
-            if (!is_wp_error($response) && (int)wp_remote_retrieve_response_code($response) === 200) {
+            if ($answered) {
                 $body             = json_decode(wp_remote_retrieve_body($response), true);
                 $release['found'] = self::pickVersion(is_array($body) && isset($body['versions']) ? $body['versions'] : null);
                 $release['stable'] = is_array($body) && isset($body['version']) ? (string)$body['version'] : '';
             }
 
-            // An unreachable WordPress.org is asked again in an hour, not twelve.
-            set_transient(self::TRANSIENT_RELEASE, $release, is_wp_error($response) ? HOUR_IN_SECONDS : 12 * HOUR_IN_SECONDS);
+            // No answer is asked for again in an hour, not twelve, and never replaces the last answer:
+            // the notice and its button stay, so the owner can try again.
+            if ($answered || get_transient(self::TRANSIENT_RELEASE) === false) {
+                set_transient(self::TRANSIENT_RELEASE, $release, $answered ? 12 * HOUR_IN_SECONDS : HOUR_IN_SECONDS);
+            }
         }
 
         $found = apply_filters('wp_sms_v8_available_version', is_array($release) ? $release['found'] : null);

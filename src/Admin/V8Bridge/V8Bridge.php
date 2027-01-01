@@ -199,7 +199,7 @@ class V8Bridge
                 'hasPro'       => $variant === 'pro' && V8Release::hasPro(),
                 'ended'        => $variant === 'pro' && V8Release::hasOnlyEndedLicences(),
                 'lifetime'     => V8Release::hasLifetimeLicence(),
-                'validUntil'   => $validUntil ? $this->formatDate(strtotime($validUntil)) : '',
+                'validUntil'   => $validUntil ? $this->formatDay($validUntil) : '',
                 'heldUntil'    => $heldUntil ? $this->formatDate($heldUntil) : '',
                 'allowUrl'     => wp_nonce_url(add_query_arg(['action' => self::ACTION_ALLOW, 'back' => rawurlencode($back)], admin_url('admin-post.php')), self::ACTION_ALLOW),
                 'dismissUrl'   => wp_nonce_url(add_query_arg(['action' => self::ACTION_DISMISS, 'back' => rawurlencode($back)], admin_url('admin-post.php')), self::ACTION_DISMISS),
@@ -343,7 +343,22 @@ class V8Bridge
             return $value;
         };
 
+        /*
+         * Not once the files are in place: WordPress checks for updates again then and saves what
+         * it reads, which would record our own offer as WordPress's and start the 30-day hold.
+         */
+        $withdraw = function () use ($withOffer) {
+            remove_filter('site_transient_update_plugins', $withOffer, 999);
+        };
+
+        // The download's folder is `wp-sms`; the one on this site may not be, and the active plugins are listed by it.
+        $keepFolder = function ($source) use ($file) {
+            return self::renamedTo($source, dirname($file));
+        };
+
         add_filter('site_transient_update_plugins', $withOffer, 999);
+        add_action('upgrader_process_complete', $withdraw, 0);
+        add_filter('upgrader_source_selection', $keepFolder, 20);
 
         $skin     = new \WP_Ajax_Upgrader_Skin();
         $upgrader = new \Plugin_Upgrader($skin);
@@ -352,7 +367,9 @@ class V8Bridge
         $results = $upgrader->bulk_upgrade([$file]);
         ob_end_clean();
 
-        remove_filter('site_transient_update_plugins', $withOffer, 999);
+        $withdraw();
+        remove_action('upgrader_process_complete', $withdraw, 0);
+        remove_filter('upgrader_source_selection', $keepFolder, 20);
 
         $result = is_array($results) && array_key_exists($file, $results) ? $results[$file] : $results;
 
@@ -386,6 +403,30 @@ class V8Bridge
         }
 
         return true;
+    }
+
+    /**
+     * The unpacked download, in a folder of this name.
+     *
+     * @param string|\WP_Error $source
+     * @param string           $folder
+     * @return string|\WP_Error
+     */
+    private static function renamedTo($source, $folder)
+    {
+        global $wp_filesystem;
+
+        if (!is_string($source) || $folder === '.' || basename($source) === $folder) {
+            return $source;
+        }
+
+        $renamed = trailingslashit(dirname($source)) . $folder;
+
+        if (!$wp_filesystem->move(untrailingslashit($source), $renamed)) {
+            return new \WP_Error('wp_sms_v8_folder', __('WordPress could not write the plugin files. Check that the plugins folder is writable.', 'wp-sms'));
+        }
+
+        return trailingslashit($renamed);
     }
 
     public function handleDismiss()
@@ -441,7 +482,21 @@ class V8Bridge
     }
 
     /**
-     * @param int $timestamp
+     * A calendar day, the same one whatever the site's time zone is.
+     *
+     * @param string $day Such as 2027-03-14.
+     * @return string
+     */
+    private function formatDay($day)
+    {
+        $format = get_option('date_format', 'F j, Y');
+        $day    = strtotime($day . ' UTC') ?: strtotime($day);
+
+        return function_exists('wp_date') ? wp_date($format, $day, new \DateTimeZone('UTC')) : date_i18n($format, $day, true);
+    }
+
+    /**
+     * @param int $timestamp A moment, shown on the site's clock.
      * @return string
      */
     private function formatDate($timestamp)

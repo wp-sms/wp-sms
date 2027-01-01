@@ -357,6 +357,68 @@ class V8BridgeTest extends WP_UnitTestCase
         $this->assertSame('', $this->render());
     }
 
+    /** Bug: a failed try lost the last good answer, and the card with its button went with it. */
+    public function testWordPressOrgNotAnsweringATryKeepsTheLastAnswer()
+    {
+        $answers = [200, 503, 'down'];
+        add_filter('pre_http_request', function () use (&$answers) {
+            $answer = array_shift($answers);
+
+            return $answer === 'down' ? new \WP_Error('http_request_failed', 'down') : [
+                'headers'  => [],
+                'body'     => $answer === 200 ? wp_json_encode(['version' => '7.3.0', 'versions' => ['8.0.0' => $this->zip('8.0.0')]]) : 'Busy',
+                'response' => ['code' => $answer, 'message' => ''],
+                'cookies'  => [],
+                'filename' => null,
+            ];
+        });
+
+        V8Release::available();
+        $this->assertNull(V8Release::available(true));
+        $this->assertNull(V8Release::available(true));
+        $this->assertSame('8.0.0', V8Release::available()['version']);
+    }
+
+    /** Bug: the day a license ends was one day early on a site west of UTC. */
+    public function testTheDayALicenseEndsIsTheSameInEveryTimeZone()
+    {
+        $day = new \ReflectionMethod(V8Bridge::class, 'formatDay');
+        $day->setAccessible(true);
+        update_option('date_format', 'Y-m-d');
+
+        foreach (['America/New_York', 'UTC', 'Pacific/Auckland'] as $zone) {
+            update_option('timezone_string', $zone);
+            $this->assertSame('2027-03-14', $day->invoke(new V8Bridge(), '2027-03-14'), $zone);
+            $this->assertSame('2027-03-14', $day->invoke(new V8Bridge(), '2027-03-14 23:59:59'), $zone);
+        }
+    }
+
+    /** Bug: the offer WSMS makes for one update was saved as WordPress's own, and started the 30-day hold. */
+    public function testATryThatFailsStartsNoHoldAndLeavesNoOfferBehind()
+    {
+        $bridge = new V8Bridge();
+        $bridge->init();
+        wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
+        // What WordPress does when an update is over: it reads the offers, and saves them.
+        $save = function () {
+            set_site_transient('update_plugins', get_site_transient('update_plugins') ?: new \stdClass());
+        };
+        add_action('upgrader_process_complete', $save);
+
+        $install = new \ReflectionMethod($bridge, 'install');
+        $install->setAccessible(true);
+        $buffers = ob_get_level();
+        $result  = $install->invoke($bridge, ['version' => '8.0.0', 'package' => $this->zip('8.0.0')]);
+        while (ob_get_level() > $buffers) {
+            ob_end_clean();
+        }
+        remove_action('upgrader_process_complete', $save);
+
+        $this->assertWPError($result);
+        $this->assertFalse(get_site_option(V8Release::OPTION_FIRST_SEEN));
+        $this->assertEmpty(get_site_transient('update_plugins')->response);
+    }
+
     private function render($method = 'renderNotice')
     {
         ob_start();

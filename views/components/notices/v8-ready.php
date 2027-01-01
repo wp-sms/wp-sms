@@ -119,7 +119,7 @@ $wsmsV8Label = $v8['label'];
 
 <?php if (!empty($v8['release'])) : ?>
     <?php ob_start(); ?>
-    <a class="wsms-v8__dismiss" href="<?php echo esc_url($v8['dismissUrl']); ?>">
+    <a class="wsms-v8__dismiss" data-wsms-v8-quiet=".wsms-v8" href="<?php echo esc_url($v8['dismissUrl']); ?>">
         <span class="screen-reader-text"><?php esc_html_e('Dismiss this notice.', 'wp-sms'); ?></span>
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
     </a>
@@ -132,7 +132,7 @@ $wsmsV8Label = $v8['label'];
             /* translators: %s: a date, such as January 28, 2027 */
             echo esc_html(sprintf(__('Automatic update held until %s.', 'wp-sms'), $v8['heldUntil']));
             ?>
-            <a href="<?php echo esc_url($v8['allowUrl']); ?>"><?php esc_html_e('Allow now', 'wp-sms'); ?></a>
+            <a data-wsms-v8-quiet=".wsms-v8__hold" href="<?php echo esc_url($v8['allowUrl']); ?>"><?php esc_html_e('Allow now', 'wp-sms'); ?></a>
         </p>
     <?php endif; ?>
     <?php $wsmsV8Hold = ob_get_clean(); ?>
@@ -344,6 +344,29 @@ $wsmsV8Label = $v8['label'];
                     notice.classList.add('wsms-v8--stay');
                 });
             }, 5000);
+
+            // Sent without leaving the page, which may hold settings nobody has saved yet.
+            document.querySelectorAll('[data-wsms-v8-quiet]').forEach(function (link) {
+                link.addEventListener('click', function (event) {
+                    if (!window.fetch || event.metaKey || event.ctrlKey || event.shiftKey) {
+                        return;
+                    }
+                    event.preventDefault();
+
+                    var done = link.closest(link.getAttribute('data-wsms-v8-quiet'));
+                    done.style.opacity = '.5';
+
+                    // Its answer is a redirect back here, which is not followed: that is how it says yes.
+                    fetch(link.href, { credentials: 'same-origin', redirect: 'manual' }).then(function (answer) {
+                        if (answer.type !== 'opaqueredirect') {
+                            throw new Error();
+                        }
+                        done.remove();
+                    }).catch(function () {
+                        done.style.opacity = '';
+                    });
+                });
+            });
 
             document.querySelectorAll('[data-wsms-v8-open]').forEach(function (button) {
                 button.addEventListener('click', function () {
