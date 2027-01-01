@@ -26,9 +26,9 @@ class V8Bridge
     /** @var string e.g. wp-sms/wp-sms.php */
     private $pluginFile;
 
-    public function __construct()
+    public function __construct($pluginFile = null)
     {
-        $this->pluginFile = plugin_basename(WP_SMS_MAIN_FILE);
+        $this->pluginFile = $pluginFile !== null ? (string)$pluginFile : plugin_basename(WP_SMS_MAIN_FILE);
     }
 
     public function init()
@@ -116,12 +116,59 @@ class V8Bridge
     }
 
     /**
+     * Whether automatic updates are currently turned on for this plugin.
+     *
+     * @return bool
+     */
+    private function isAutoUpdateEnabled()
+    {
+        if (function_exists('wp_is_auto_update_enabled_for_type') && !wp_is_auto_update_enabled_for_type('plugin')) {
+            return false;
+        }
+
+        return in_array($this->pluginFile, (array)get_site_option('auto_update_plugins', []), true);
+    }
+
+    /**
+     * Whether the confirm dialog should offer to turn on automatic updates.
+     *
+     * @return bool
+     */
+    private function canEnableAutoUpdate()
+    {
+        if (function_exists('wp_is_auto_update_enabled_for_type') && !wp_is_auto_update_enabled_for_type('plugin')) {
+            return false;
+        }
+
+        return !$this->isAutoUpdateEnabled();
+    }
+
+    /**
+     * Whether WordPress already offers an update for this plugin (e.g. a 7.3.x fix).
+     *
+     * @return bool
+     */
+    private function hasPendingWpUpdate()
+    {
+        $updates = get_site_transient('update_plugins');
+
+        return is_object($updates) && isset($updates->response[$this->pluginFile]);
+    }
+
+    /**
      * When the automatic update is held, the end of the hold; otherwise null.
+     *
+     * Shown only once WordPress.org offers 8.x and this site actually has auto-updates turned on,
+     * so sites with auto-updates off are not warned about an automatic update that will not happen.
      *
      * @return int|null
      */
     private function heldUntil()
     {
+        if (V8Release::isEarlyAccess() || !$this->isAutoUpdateEnabled()) {
+            return null;
+        }
+
         $firstSeen = $this->firstSeen();
 
         if (!$firstSeen || $this->isAllowedNow() || time() >= V8Release::holdEndsAt($firstSeen)) {
@@ -196,11 +243,14 @@ class V8Bridge
                 'checks'       => $checks,
                 'minPhp'       => V8Release::MIN_PHP,
                 'minWp'        => V8Release::MIN_WP,
-                'hasPro'       => $variant === 'pro' && V8Release::hasPro(),
-                'ended'        => $variant === 'pro' && V8Release::hasOnlyEndedLicences(),
-                'lifetime'     => V8Release::hasLifetimeLicence(),
-                'validUntil'   => $validUntil ? $this->formatDay($validUntil) : '',
-                'heldUntil'    => $heldUntil ? $this->formatDate($heldUntil) : '',
+                'hasPro'               => $variant === 'pro' && V8Release::hasPro(),
+                'hasSavedKey'          => $variant === 'pro' && V8Release::hasSavedV7Key(),
+                'ended'                => $variant === 'pro' && V8Release::hasOnlyEndedLicences(),
+                'lifetime'             => V8Release::hasLifetimeLicence(),
+                'validUntil'           => $validUntil ? $this->formatDay($validUntil) : '',
+                'heldUntil'            => $heldUntil ? $this->formatDate($heldUntil) : '',
+                'isMultisite'          => is_multisite(),
+                'showAutoUpdateOption' => $this->canEnableAutoUpdate(),
                 'allowUrl'     => wp_nonce_url(add_query_arg(['action' => self::ACTION_ALLOW, 'back' => rawurlencode($back)], admin_url('admin-post.php')), self::ACTION_ALLOW),
                 'dismissUrl'   => wp_nonce_url(add_query_arg(['action' => self::ACTION_DISMISS, 'back' => rawurlencode($back)], admin_url('admin-post.php')), self::ACTION_DISMISS),
                 'postUrl'      => admin_url('admin-post.php'),
@@ -229,10 +279,13 @@ class V8Bridge
     /**
      * One line under WSMS on the Plugins screen, while 8.0 is early access. From the day it is
      * everybody's version WordPress says there itself that there is an update.
+     *
+     * Hidden when this site cannot run v8 yet or when WordPress already shows a 7.x update row,
+     * so we never show a dead-end prompt or stack two update rows under the plugin.
      */
     public function renderPluginRow()
     {
-        if (!$this->canUpdate() || $this->isDismissed()) {
+        if (!$this->canUpdate() || $this->isDismissed() || $this->hasPendingWpUpdate()) {
             return;
         }
 
@@ -241,20 +294,40 @@ class V8Bridge
             return;
         }
 
-        $columns = function_exists('get_column_headers') && get_current_screen() ? count(get_column_headers(get_current_screen())) : 4;
+        $checks = V8Release::checkRequirements(PHP_VERSION, get_bloginfo('version'));
+        if (!$checks['php'] || !$checks['wp']) {
+            return;
+        }
+
+        if (!function_exists('is_plugin_active')) {
+            require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        }
+
+        $isRowActive = function_exists('is_network_admin') && is_network_admin()
+            ? is_plugin_active_for_network($this->pluginFile)
+            : is_plugin_active($this->pluginFile);
+        $rowState    = $isRowActive ? 'active' : 'inactive';
+        $columns     = function_exists('get_column_headers') && get_current_screen() ? count(get_column_headers(get_current_screen())) : 4;
+        $dismissUrl  = wp_nonce_url(
+            add_query_arg(['action' => self::ACTION_DISMISS, 'back' => rawurlencode($this->currentUrl())], admin_url('admin-post.php')),
+            self::ACTION_DISMISS
+        );
 
         // The markup of WordPress's own update row (wp_plugin_update_row()), so it looks the same.
         printf(
-            '<tr class="plugin-update-tr active" id="wp-sms-v8-update"><td colspan="%1$d" class="plugin-update colspanchange"><div class="update-message notice inline notice-warning notice-alt"><p>%2$s <a href="%3$s">%4$s</a></p></div></td></tr>',
+            '<tr class="plugin-update-tr %1$s" id="wp-sms-v8-update"><td colspan="%2$d" class="plugin-update colspanchange"><div class="update-message notice inline notice-warning notice-alt"><p>%3$s <a href="%4$s">%5$s</a> · <a href="%6$s" data-wsms-v8-row-dismiss>%7$s</a></p></div></td></tr>',
+            esc_attr($rowState),
             (int)$columns,
             /* translators: %s: version, such as v8 */
             esc_html(sprintf(__('There is an early access version of WSMS available: %s.', 'wp-sms'), 'v' . V8Release::majorOf($release['version']))),
             esc_url(admin_url('admin.php?page=wsms')),
-            esc_html__('View details and update', 'wp-sms')
+            esc_html__('View details and update', 'wp-sms'),
+            esc_url($dismissUrl),
+            esc_html__('Dismiss', 'wp-sms')
         );
 
         // WordPress marks a plugin's row this way when it draws an update under it: no line between the two.
-        echo "<script>document.getElementById('wp-sms-v8-update').previousElementSibling.classList.add('update');</script>";
+        echo "<script>(function(){var r=document.getElementById('wp-sms-v8-update');if(!r){return;}var p=r.previousElementSibling;if(p){p.classList.add('update');}var d=r.querySelector('[data-wsms-v8-row-dismiss]');if(d){d.addEventListener('click',function(e){if(!window.fetch||e.metaKey||e.ctrlKey||e.shiftKey){return;}e.preventDefault();r.style.opacity='.5';fetch(d.href,{credentials:'same-origin',redirect:'manual'}).then(function(a){if(a.type!=='opaqueredirect'){throw new Error();}if(p){p.classList.remove('update');}r.remove();}).catch(function(){r.style.opacity='';});});}})();</script>";
     }
 
     /**

@@ -25,11 +25,15 @@ class V8BridgeTest extends WP_UnitTestCase
     {
         delete_site_option(V8Release::OPTION_FIRST_SEEN);
         delete_site_option(V8Release::OPTION_ALLOW_NOW);
+        delete_site_option('auto_update_plugins');
+        delete_site_transient('update_plugins');
         delete_transient(V8Release::TRANSIENT_RELEASE);
         delete_option('wp_sms_licenses');
         delete_option('wpsms_settings');
+        delete_option('active_plugins');
         remove_all_filters('wp_sms_v8_available_version');
         remove_all_filters('pre_http_request');
+        remove_all_filters('plugins_auto_update_enabled');
         set_current_screen('front');
 
         parent::tearDown();
@@ -255,14 +259,37 @@ class V8BridgeTest extends WP_UnitTestCase
         }
 
         $row = $this->render('renderPluginRow');
-        $this->assertStringContainsString('early access version of WSMS available: v8.', $row);
+        if ($canRun) {
+            $this->assertStringContainsString('early access version of WSMS available: v8.', $row);
+            $this->assertStringContainsString('data-wsms-v8-row-dismiss', $row);
+        } else {
+            $this->assertSame('', $row, 'No Plugins page prompt on a site that cannot run v8.');
+        }
 
         if ($canRun) {
             $this->assertStringNotContainsString('Renew your license', $html);
+            $this->assertStringContainsString('It finds your license key by itself.', $html);
+            $this->assertStringContainsString('What&#039;s new in v8', $html);
+            $this->assertLessThan(strpos($html, 'Get WSMS Premium'), strpos($html, 'Update to v8'), 'Step 1 button comes first.');
             update_option('wp_sms_licenses', ['KEY' => ['status' => 'license_expired', 'products' => ['wp-sms-pro']]]);
             update_option('wpsms_settings', ['license_wp-sms-pro_key' => 'KEY']);
             $this->assertStringContainsString('Renew your license', $this->render(), 'An ended key opens no Premium.');
+
+            // Active Pro with no saved license key should not promise auto-discovery.
+            delete_option('wp_sms_licenses');
+            delete_option('wpsms_settings');
+            update_option('active_plugins', ['wp-sms-pro/wp-sms-pro.php']);
+            $noKeyHtml = $this->render();
+            $this->assertStringContainsString('Sign in to your account or enter your license key', $noKeyHtml);
+            $this->assertStringNotContainsString('It finds your license key by itself.', $noKeyHtml);
+            update_option('active_plugins', []);
         }
+
+        // Pending 7.x update suppresses the early access Plugins row so two rows never stack.
+        set_site_transient('update_plugins', (object)['response' => [plugin_basename(WP_SMS_MAIN_FILE) => (object)['new_version' => '7.3.1']]]);
+        $this->assertSame('', $this->render('renderPluginRow'));
+        delete_site_transient('update_plugins');
+
         update_user_meta($admin, V8Release::META_DISMISSED, time());
         $this->assertSame('', $this->render('renderPluginRow'), 'Closed on one screen, closed on both.');
         delete_user_meta($admin, V8Release::META_DISMISSED);
@@ -383,7 +410,9 @@ class V8BridgeTest extends WP_UnitTestCase
     public function testTheDayALicenseEndsIsTheSameInEveryTimeZone()
     {
         $day = new \ReflectionMethod(V8Bridge::class, 'formatDay');
-        $day->setAccessible(true);
+        if (PHP_VERSION_ID < 80100) {
+            $day->setAccessible(true);
+        }
         update_option('date_format', 'Y-m-d');
 
         foreach (['America/New_York', 'UTC', 'Pacific/Auckland'] as $zone) {
@@ -393,19 +422,69 @@ class V8BridgeTest extends WP_UnitTestCase
         }
     }
 
+    /** Auto-update hold text and checkbox respect the site's actual auto-update setting. */
+    public function testAutoUpdateHoldTextAndOptionReflectSiteAutoUpdateState()
+    {
+        $admin = self::factory()->user->create(['role' => 'administrator']);
+        if (is_multisite()) {
+            grant_super_admin($admin);
+        }
+        wp_set_current_user($admin);
+        set_current_screen('toplevel_page_wsms');
+
+        add_filter('pre_http_request', function () {
+            return [
+                'headers'  => [],
+                'body'     => wp_json_encode(['version' => '8.0.0', 'versions' => ['7.3.0' => $this->zip('7.3.0'), '8.0.0' => $this->zip('8.0.0')]]),
+                'response' => ['code' => 200, 'message' => 'OK'],
+                'cookies'  => [],
+                'filename' => null,
+            ];
+        });
+        update_site_option(V8Release::OPTION_FIRST_SEEN, time());
+
+        $canRun = version_compare(PHP_VERSION, V8Release::MIN_PHP, '>=')
+            && version_compare(V8Release::shortVersion(get_bloginfo('version')), V8Release::MIN_WP, '>=');
+
+        // Deterministic in test runners whose ABSPATH lives under VCS.
+        add_filter('plugins_auto_update_enabled', '__return_true');
+
+        // Auto-updates OFF: no scary "held until" message; checkbox offered if site can run v8.
+        delete_site_option('auto_update_plugins');
+        $offHtml = $this->render();
+        $this->assertStringNotContainsString('Automatic update held until', $offHtml);
+        if ($canRun) {
+            $this->assertStringContainsString('name="auto_update"', $offHtml);
+            $this->assertStringContainsString('SMS sending and sign-in codes pause', $offHtml);
+        }
+
+        // Auto-updates ON: hold message shown; checkbox hidden since already enabled.
+        update_site_option('auto_update_plugins', [plugin_basename(WP_SMS_MAIN_FILE)]);
+        $onHtml = $this->render();
+        if ($canRun) {
+            $this->assertStringContainsString('Automatic update held until', $onHtml);
+            $this->assertStringNotContainsString('name="auto_update"', $onHtml);
+        }
+
+        // Globally disabled auto-updates: neither hold message nor checkbox is shown.
+        remove_all_filters('plugins_auto_update_enabled');
+        add_filter('plugins_auto_update_enabled', '__return_false');
+        $disabledHtml = $this->render();
+        $this->assertStringNotContainsString('Automatic update held until', $disabledHtml);
+        $this->assertStringNotContainsString('name="auto_update"', $disabledHtml);
+    }
+
     /** Bug: the offer WSMS makes for one update was saved as WordPress's own, and started the 30-day hold. */
     public function testATryThatFailsStartsNoHoldAndLeavesNoOfferBehind()
     {
-        $bridge = new V8Bridge();
-        $bridge->init();
-        wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
         // The upgrader reads the plugin under WP_PLUGIN_DIR, where a test machine may not keep WSMS.
         $folder = WP_PLUGIN_DIR . '/wsms-bridge-test';
         wp_mkdir_p($folder);
         file_put_contents($folder . '/wp-sms.php', "<?php\n/* Plugin Name: WSMS */\n");
-        $file = new \ReflectionProperty($bridge, 'pluginFile');
-        $file->setAccessible(true);
-        $file->setValue($bridge, 'wsms-bridge-test/wp-sms.php');
+
+        $bridge = new V8Bridge('wsms-bridge-test/wp-sms.php');
+        $bridge->init();
+        wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
         // What WordPress does when an update is over: it reads the offers, and saves them.
         $save = function () {
             set_site_transient('update_plugins', get_site_transient('update_plugins') ?: new \stdClass());
@@ -421,16 +500,21 @@ class V8BridgeTest extends WP_UnitTestCase
         });
 
         $install = new \ReflectionMethod($bridge, 'install');
-        $install->setAccessible(true);
-        $buffers = ob_get_level();
-        $result  = $install->invoke($bridge, ['version' => '8.0.0', 'package' => $this->zip('8.0.0')]);
-        while (ob_get_level() > $buffers) {
-            ob_end_clean();
+        if (PHP_VERSION_ID < 80100) {
+            $install->setAccessible(true);
         }
-        remove_action('upgrader_process_complete', $save);
-        remove_filter('upgrader_pre_download', $noDownload);
-        unlink($folder . '/wp-sms.php');
-        rmdir($folder);
+        $buffers = ob_get_level();
+        try {
+            $result = $install->invoke($bridge, ['version' => '8.0.0', 'package' => $this->zip('8.0.0')]);
+        } finally {
+            while (ob_get_level() > $buffers) {
+                ob_end_clean();
+            }
+            remove_action('upgrader_process_complete', $save);
+            remove_filter('upgrader_pre_download', $noDownload);
+            @unlink($folder . '/wp-sms.php');
+            @rmdir($folder);
+        }
 
         $this->assertWPError($result);
         $this->assertFalse(get_site_option(V8Release::OPTION_FIRST_SEEN));

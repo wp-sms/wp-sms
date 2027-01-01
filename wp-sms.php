@@ -20,6 +20,44 @@ if (!defined('ABSPATH')) {
 } // Exit if accessed directly
 
 /**
+ * Yield to WSMS Premium (v8+) if it is active alongside v7.
+ *
+ * WSMS Premium includes all free features and declares the same WP_SMS_*
+ * constants and compatibility shims. Stepping aside here prevents constant
+ * collisions if a customer installs Premium before updating v7, and silently
+ * deactivates this plugin even when it lives in a non-standard folder.
+ */
+if (defined('WP_PLUGIN_DIR') && file_exists(WP_PLUGIN_DIR . '/wp-sms-premium/wp-sms-premium.php')) {
+    $wp_sms_premium_file           = 'wp-sms-premium/wp-sms-premium.php';
+    $wp_sms_premium_site_active    = in_array($wp_sms_premium_file, (array) get_option('active_plugins', []), true);
+    $wp_sms_premium_network_active = is_multisite() && array_key_exists($wp_sms_premium_file, (array) get_site_option('active_sitewide_plugins', []));
+
+    if ($wp_sms_premium_site_active || $wp_sms_premium_network_active) {
+        add_action('admin_init', function () use ($wp_sms_premium_network_active) {
+            if (!function_exists('deactivate_plugins')) {
+                require_once ABSPATH . 'wp-admin/includes/plugin.php';
+            }
+
+            $pluginFile  = plugin_basename(__FILE__);
+            $networkWide = is_multisite() && is_plugin_active_for_network($pluginFile);
+
+            // If free WSMS is network-active while Premium is only site-local, stay dormant on
+            // this site without deactivating free WSMS for the rest of the network.
+            if ($networkWide && !$wp_sms_premium_network_active) {
+                return;
+            }
+
+            deactivate_plugins($pluginFile, true, $networkWide);
+        });
+
+        unset($wp_sms_premium_file, $wp_sms_premium_site_active, $wp_sms_premium_network_active);
+        return;
+    }
+
+    unset($wp_sms_premium_file, $wp_sms_premium_site_active, $wp_sms_premium_network_active);
+}
+
+/**
  * Load Autoloader (handles both WP_SMS\ classes and prefixed dependencies)
  *
  * A partial or interrupted update can leave the plugin directory without the
@@ -75,9 +113,11 @@ require WP_SMS_DIR . 'includes/class-wpsms.php';
 /**
  * @return WP_SMS
  */
-function WPSms()
-{
-    return WP_SMS::get_instance();
+if (!function_exists('WPSms')) {
+    function WPSms()
+    {
+        return WP_SMS::get_instance();
+    }
 }
 
 WPSms();

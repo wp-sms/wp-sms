@@ -12,7 +12,12 @@ if (!defined('ABSPATH')) exit; // Exit if accessed directly
 
 $wsmsV8Tick  = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8.5l3 3 7-7" stroke="#00a32a" stroke-width="2" fill="none"/></svg>';
 $wsmsV8Cross = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8" stroke="#d63638" stroke-width="2" fill="none"/></svg>';
-$wsmsV8Svg   = ['svg' => ['width' => true, 'height' => true, 'viewbox' => true, 'aria-hidden' => true, 'focusable' => true], 'path' => ['d' => true, 'stroke' => true, 'stroke-width' => true, 'fill' => true]];
+$wsmsV8Info  = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6" stroke="#996800" stroke-width="1.6" fill="none"/><path d="M8 5v3.5M8 10.5v.5" stroke="#996800" stroke-width="1.6"/></svg>';
+$wsmsV8Svg   = [
+    'svg'    => ['width' => true, 'height' => true, 'viewbox' => true, 'aria-hidden' => true, 'focusable' => true],
+    'path'   => ['d' => true, 'stroke' => true, 'stroke-width' => true, 'fill' => true],
+    'circle' => ['cx' => true, 'cy' => true, 'r' => true, 'stroke' => true, 'stroke-width' => true, 'fill' => true],
+];
 $wsmsV8Label = $v8['label'];
 ?>
 <style>
@@ -90,10 +95,15 @@ $wsmsV8Label = $v8['label'];
     .rtl .wsms-v8__plain--error { border-right-color: #d63638; }
     /* WSMS's own dark look. */
     [data-theme="dark"] .wsms-v8, [data-theme="dark"] .wsms-v8-dialog { color: #f1ede9; }
+    [data-theme="dark"] .wsms-v8-dialog { color-scheme: dark; }
     [data-theme="dark"] .wsms-v8__plain, [data-theme="dark"] .wsms-v8-dialog { background: #211e1c; border-color: #4e4742; }
     [data-theme="dark"] .wsms-v8__card { background: #16223a; border-color: #2f4a78; }
     [data-theme="dark"] .wsms-v8__plain { border-left-color: #dba617; }
     [data-theme="dark"] .wsms-v8__plain--error { border-left-color: #d63638; }
+    [data-theme="dark"] .rtl .wsms-v8__plain { border-left-color: #4e4742; border-right-color: #dba617; }
+    [data-theme="dark"] .rtl .wsms-v8__plain--error { border-left-color: #4e4742; border-right-color: #d63638; }
+    [data-theme="dark"] .wsms-v8__plain .button { background: #322d29; border-color: #6b615a; color: #f1ede9; }
+    [data-theme="dark"] .wsms-v8__plain .button:hover, [data-theme="dark"] .wsms-v8__plain .button:focus { background: #3f3934; border-color: #8a7f76; color: #f1ede9; }
     [data-theme="dark"] .wsms-v8__site { border-color: #2f4a78; }
     [data-theme="dark"] .wsms-v8__text, [data-theme="dark"] .wsms-v8__site-title, [data-theme="dark"] .wsms-v8__hold, [data-theme="dark"] .wsms-v8__note, [data-theme="dark"] .wsms-v8-dialog__option { color: #c4bbb3; }
     [data-theme="dark"] .wsms-v8__eyebrow, [data-theme="dark"] .wsms-v8 a, [data-theme="dark"] .wsms-v8-dialog a { color: #8ab4ff; }
@@ -228,13 +238,19 @@ $wsmsV8Label = $v8['label'];
                 <ol class="wsms-v8__steps">
                     <li><span class="wsms-v8__step-number" aria-hidden="true">1</span><span><?php esc_html_e('Update WSMS to v8.', 'wp-sms'); ?></span></li>
                     <li><span class="wsms-v8__step-number" aria-hidden="true">2</span><span><?php echo $v8['ended'] ? esc_html__('Renew your license, then download WSMS Premium from your account and install it.', 'wp-sms') : esc_html__('Download WSMS Premium from your account and install it.', 'wp-sms'); ?></span></li>
-                    <li><span class="wsms-v8__step-number" aria-hidden="true">3</span><span><?php esc_html_e('Done. It finds your license key by itself.', 'wp-sms'); ?></span></li>
+                    <li><span class="wsms-v8__step-number" aria-hidden="true">3</span><span><?php echo !empty($v8['hasSavedKey']) ? esc_html__('Done. It finds your license key by itself.', 'wp-sms') : esc_html__('Sign in to your account or enter your license key on the License page.', 'wp-sms'); ?></span></li>
                 </ol>
                 <div class="wsms-v8__actions">
-                    <a class="wsms-v8__button" href="<?php echo esc_url($v8['premiumUrl']); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Get WSMS Premium', 'wp-sms'); ?></a>
-                    <button type="button" class="wsms-v8__button wsms-v8__button--secondary" data-wsms-v8-open><?php esc_html_e('Update to v8', 'wp-sms'); ?></button>
-                    <span class="wsms-v8__note"><?php esc_html_e('These features stop until you install Premium. Nothing is deleted.', 'wp-sms'); ?></span>
+                    <button type="button" class="wsms-v8__button" data-wsms-v8-open><?php esc_html_e('Update to v8', 'wp-sms'); ?></button>
+                    <a class="wsms-v8__button wsms-v8__button--secondary" href="<?php echo esc_url($v8['premiumUrl']); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Get WSMS Premium', 'wp-sms'); ?></a>
+                    <a href="<?php echo esc_url($v8['whatsNewUrl']); ?>" target="_blank" rel="noopener noreferrer">
+                        <?php
+                        /* translators: %s: version, such as v8 */
+                        echo esc_html(sprintf(__('What\'s new in %s', 'wp-sms'), $wsmsV8Label));
+                        ?>
+                    </a>
                 </div>
+                <p class="wsms-v8__note"><?php esc_html_e('These features stop until you install Premium. Nothing is deleted.', 'wp-sms'); ?></p>
                 <?php echo $wsmsV8Hold; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built above from escaped parts ?>
                 <?php echo $wsmsV8Dismiss; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built above from escaped parts ?>
             </div>
@@ -311,16 +327,24 @@ $wsmsV8Label = $v8['label'];
                 <ul class="wsms-v8-dialog__list">
                     <li><?php echo wp_kses($wsmsV8Tick, $wsmsV8Svg); ?><span><?php esc_html_e('It takes about a minute.', 'wp-sms'); ?></span></li>
                     <li><?php echo wp_kses($wsmsV8Tick, $wsmsV8Svg); ?><span><?php esc_html_e('Your settings, subscribers and messages come with you.', 'wp-sms'); ?></span></li>
-                    <li><?php echo wp_kses($wsmsV8Tick, $wsmsV8Svg); ?><span><?php esc_html_e('Scheduled messages are paused, so you can check them first.', 'wp-sms'); ?></span></li>
+                    <li><?php echo wp_kses($wsmsV8Info, $wsmsV8Svg); ?><span><?php esc_html_e('SMS sending and sign-in codes pause right after the update until you finish the 1-minute migration on the next screen.', 'wp-sms'); ?></span></li>
+                    <?php if ($v8['variant'] === 'pro') : ?>
+                        <li><?php echo wp_kses($wsmsV8Info, $wsmsV8Svg); ?><span><?php echo $v8['hasPro'] ? esc_html__('Your Pro features wait until you install WSMS Premium from your account. Nothing is deleted.', 'wp-sms') : esc_html__('Your add-on features wait until you install WSMS Premium from your account. Nothing is deleted.', 'wp-sms'); ?></span></li>
+                    <?php endif; ?>
+                    <?php if (!empty($v8['isMultisite'])) : ?>
+                        <li><?php echo wp_kses($wsmsV8Info, $wsmsV8Svg); ?><span><?php esc_html_e('This updates WSMS for every site on this network.', 'wp-sms'); ?></span></li>
+                    <?php endif; ?>
                     <li>
-                        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6" stroke="#996800" stroke-width="1.6" fill="none"/><path d="M8 5v3.5M8 10.5v.5" stroke="#996800" stroke-width="1.6"/></svg>
+                        <?php echo wp_kses($wsmsV8Info, $wsmsV8Svg); ?>
                         <span><?php echo $v8['early'] ? esc_html__('WSMS v8 is still an early version. Back up your site before you update.', 'wp-sms') : esc_html__('Back up your site before you update.', 'wp-sms'); ?></span>
                     </li>
                 </ul>
-                <label class="wsms-v8-dialog__option">
-                    <input type="checkbox" name="auto_update" value="1">
-                    <?php esc_html_e('Update WSMS automatically from now on', 'wp-sms'); ?>
-                </label>
+                <?php if (!empty($v8['showAutoUpdateOption'])) : ?>
+                    <label class="wsms-v8-dialog__option">
+                        <input type="checkbox" name="auto_update" value="1">
+                        <?php esc_html_e('Update WSMS automatically from now on', 'wp-sms'); ?>
+                    </label>
+                <?php endif; ?>
                 <div class="wsms-v8-dialog__buttons">
                     <button type="button" class="wsms-v8__button wsms-v8__button--quiet" data-wsms-v8-close><?php esc_html_e('Not now', 'wp-sms'); ?></button>
                     <button type="submit" class="wsms-v8__button" data-wsms-v8-busy="<?php esc_attr_e('Updating…', 'wp-sms'); ?>">

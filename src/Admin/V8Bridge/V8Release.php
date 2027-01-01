@@ -201,7 +201,7 @@ class V8Release
             return true;
         }
 
-        if (defined('WP_SMS_PRO_LICENSE') && constant('WP_SMS_PRO_LICENSE')) {
+        if (self::hasDefinedAddOnConstant()) {
             return true;
         }
 
@@ -210,23 +210,41 @@ class V8Release
         }
 
         // Any paid add-on that is on: its features stop on 8.0 until Premium is there, whatever its key says.
+        $mainSiteActive = self::mainSiteActivePlugins();
         foreach (array_keys(PluginHelper::$plugins) as $slug) {
-            if (is_plugin_active("$slug/$slug.php")) {
+            $pluginFile = "$slug/$slug.php";
+            if (is_plugin_active($pluginFile) || in_array($pluginFile, $mainSiteActive, true)) {
                 return true;
             }
         }
 
         // Keys saved before 6.x moved them to wp_sms_licenses.
-        $settings = get_option('wpsms_settings');
-        if (is_array($settings)) {
-            foreach ($settings as $key => $value) {
-                if (!empty($value) && preg_match('/^license_.+_key$/', (string)$key)) {
-                    return true;
-                }
-            }
+        if (self::hasLegacyLicenceKey()) {
+            return true;
         }
 
         return false;
+    }
+
+    /**
+     * Does the site actually have a saved v7 license key that WSMS 8 Premium can pick up?
+     *
+     * Distinguishes a customer with a stored key (valid, expired, legacy or constant) from a
+     * site running Pro/add-ons with no key entered at all.
+     *
+     * @return bool
+     */
+    public static function hasSavedV7Key()
+    {
+        if (self::storedLicences()) {
+            return true;
+        }
+
+        if (self::hasDefinedAddOnConstant()) {
+            return true;
+        }
+
+        return self::hasLegacyLicenceKey();
     }
 
     /**
@@ -236,7 +254,17 @@ class V8Release
      */
     public static function hasOnlyEndedLicences()
     {
-        return !self::validLicences() && (bool)LicenseHelper::getLicenses('license_expired');
+        if (self::validLicences()) {
+            return false;
+        }
+
+        foreach (self::storedLicences() as $licence) {
+            if (is_array($licence) && isset($licence['status']) && $licence['status'] === 'license_expired') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -250,7 +278,10 @@ class V8Release
             require_once ABSPATH . 'wp-admin/includes/plugin.php';
         }
 
-        if (is_plugin_active('wp-sms-pro/wp-sms-pro.php') || (defined('WP_SMS_PRO_LICENSE') && constant('WP_SMS_PRO_LICENSE'))) {
+        $mainSiteActive = self::mainSiteActivePlugins();
+        if (is_plugin_active('wp-sms-pro/wp-sms-pro.php')
+            || in_array('wp-sms-pro/wp-sms-pro.php', $mainSiteActive, true)
+            || (defined('WP_SMS_PRO_LICENSE') && constant('WP_SMS_PRO_LICENSE'))) {
             return true;
         }
 
@@ -303,15 +334,90 @@ class V8Release
      */
     private static function validLicences()
     {
+        return array_filter(self::storedLicences(), function ($licence) {
+            return is_array($licence) && isset($licence['status']) && $licence['status'] === 'valid';
+        });
+    }
+
+    /**
+     * Stored v7 licences on this site, falling back to the main site on multisite because the
+     * main site's key becomes the network key in WSMS 8.
+     *
+     * @return array
+     */
+    private static function storedLicences()
+    {
         $licences = LicenseHelper::getLicenses('all');
 
-        if (!is_array($licences)) {
+        if (is_array($licences) && !empty($licences)) {
+            return $licences;
+        }
+
+        if (is_multisite() && !is_main_site() && function_exists('get_main_site_id') && function_exists('get_blog_option')) {
+            $main = get_blog_option(get_main_site_id(), 'wp_sms_licenses', []);
+            if (is_array($main)) {
+                return $main;
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * @return bool
+     */
+    private static function hasDefinedAddOnConstant()
+    {
+        foreach (array_keys(PluginHelper::$plugins) as $slug) {
+            $constant = strtoupper(str_replace('-', '_', $slug)) . '_LICENSE';
+            if (defined($constant) && constant($constant)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return bool
+     */
+    private static function hasLegacyLicenceKey()
+    {
+        $sources = [get_option('wpsms_settings')];
+
+        if (is_multisite() && !is_main_site() && function_exists('get_main_site_id') && function_exists('get_blog_option')) {
+            $sources[] = get_blog_option(get_main_site_id(), 'wpsms_settings', []);
+        }
+
+        foreach ($sources as $settings) {
+            if (!is_array($settings)) {
+                continue;
+            }
+            foreach ($settings as $key => $value) {
+                if (!empty($value) && preg_match('/^license_.+_key$/', (string)$key)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Active plugins on the main site when viewing a multisite subsite, since updating WSMS
+     * replaces the plugin for the entire network.
+     *
+     * @return array
+     */
+    private static function mainSiteActivePlugins()
+    {
+        if (!is_multisite() || is_main_site() || !function_exists('get_main_site_id') || !function_exists('get_blog_option')) {
             return [];
         }
 
-        return array_filter($licences, function ($licence) {
-            return is_array($licence) && isset($licence['status']) && $licence['status'] === 'valid';
-        });
+        $active = get_blog_option(get_main_site_id(), 'active_plugins', []);
+
+        return is_array($active) ? $active : [];
     }
 
     /**
