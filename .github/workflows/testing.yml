@@ -42,8 +42,8 @@ jobs:
       - name: Install Node dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Run notification sidebar regression test
-        run: pnpm jest --runInBand tests/js/NotificationSidebar.test.jsx
+      - name: Run focused dashboard regression tests
+        run: pnpm jest --runInBand tests/js/NotificationSidebar.test.jsx tests/js/V8NoticeSlot.test.jsx
 
       - name: Run language catalog regression test
         run: node --test tests/js/makeLanguageFiles.test.mjs
