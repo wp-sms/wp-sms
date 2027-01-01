@@ -399,11 +399,26 @@ class V8BridgeTest extends WP_UnitTestCase
         $bridge = new V8Bridge();
         $bridge->init();
         wp_set_current_user(self::factory()->user->create(['role' => 'administrator']));
+        // The upgrader reads the plugin under WP_PLUGIN_DIR, where a test machine may not keep WSMS.
+        $folder = WP_PLUGIN_DIR . '/wsms-bridge-test';
+        wp_mkdir_p($folder);
+        file_put_contents($folder . '/wp-sms.php', "<?php\n/* Plugin Name: WSMS */\n");
+        $file = new \ReflectionProperty($bridge, 'pluginFile');
+        $file->setAccessible(true);
+        $file->setValue($bridge, 'wsms-bridge-test/wp-sms.php');
         // What WordPress does when an update is over: it reads the offers, and saves them.
         $save = function () {
             set_site_transient('update_plugins', get_site_transient('update_plugins') ?: new \stdClass());
         };
         add_action('upgrader_process_complete', $save);
+        $noDownload = function () {
+            return new \WP_Error('no_download', 'The download failed.');
+        };
+        add_filter('upgrader_pre_download', $noDownload);
+        // WordPress asks WordPress.org about updates again here; the test needs no network.
+        add_filter('pre_http_request', function () {
+            return ['headers' => [], 'body' => '', 'response' => ['code' => 503, 'message' => ''], 'cookies' => [], 'filename' => null];
+        });
 
         $install = new \ReflectionMethod($bridge, 'install');
         $install->setAccessible(true);
@@ -413,10 +428,13 @@ class V8BridgeTest extends WP_UnitTestCase
             ob_end_clean();
         }
         remove_action('upgrader_process_complete', $save);
+        remove_filter('upgrader_pre_download', $noDownload);
+        unlink($folder . '/wp-sms.php');
+        rmdir($folder);
 
         $this->assertWPError($result);
         $this->assertFalse(get_site_option(V8Release::OPTION_FIRST_SEEN));
-        $this->assertEmpty(get_site_transient('update_plugins')->response);
+        $this->assertTrue(empty(get_site_transient('update_plugins')->response));
     }
 
     private function render($method = 'renderNotice')
